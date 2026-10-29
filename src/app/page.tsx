@@ -13,7 +13,6 @@ export default function Home() {
 
   useEffect(() => {
     setIsClient(true);
-    // Check saved session in localStorage
     try {
       const savedUser = localStorage.getItem('samar_user');
       const savedRole = localStorage.getItem('samar_role');
@@ -50,8 +49,8 @@ export default function Home() {
 
   if (!isClient) {
     return (
-      <div className="min-h-screen bg-[#211a60] flex items-center justify-center text-white text-sm">
-        Loading Samar Sales Portal...
+      <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center text-slate-500 text-xs font-semibold">
+        Loading Samar Sales...
       </div>
     );
   }
@@ -66,14 +65,14 @@ export default function Home() {
     return (
       <div className="relative">
         <SalespersonApp user={user} onLogout={handleLogout} />
-        {/* Floating Quick Switch Helper for Dev / Testing */}
+        {/* Floating Quick Switch Helper */}
         <button
           onClick={handleLogout}
           title="Switch to another user or Admin Dashboard"
-          className="fixed bottom-20 right-4 z-50 bg-[#2d2482] text-yellow-300 hover:text-white border border-white/20 p-2.5 rounded-full shadow-2xl flex items-center gap-1.5 text-xs font-semibold backdrop-blur-sm active:scale-95"
+          className="fixed bottom-20 right-4 z-40 bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 py-2 px-3 rounded-full shadow-lg flex items-center gap-1.5 text-xs font-bold active:scale-95 transition-all"
         >
           <ArrowLeftRight className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Switch Role / PIN</span>
+          <span className="hidden sm:inline">Switch Role</span>
         </button>
       </div>
     );
@@ -84,11 +83,11 @@ export default function Home() {
     return (
       <div className="relative">
         <AdminDashboard onLogout={handleLogout} />
-        {/* Floating Quick Switch Helper for Dev / Testing */}
+        {/* Floating Quick Switch Helper */}
         <button
           onClick={handleLogout}
           title="Switch to Salesperson Mobile View"
-          className="fixed bottom-6 right-6 z-50 bg-pink-600 hover:bg-pink-700 text-white p-3 rounded-full shadow-2xl flex items-center gap-2 text-xs font-bold active:scale-95 transition-all"
+          className="fixed bottom-6 right-6 z-40 bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 py-2.5 px-4 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold active:scale-95 transition-all"
         >
           <ArrowLeftRight className="w-4 h-4" />
           <span>Switch to Salesperson App</span>

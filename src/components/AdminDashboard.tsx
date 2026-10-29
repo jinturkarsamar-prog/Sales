@@ -30,11 +30,7 @@ import {
   AlertCircle,
   Briefcase,
   ChevronRight,
-  ArrowUpRight,
   Sparkles,
-  Percent,
-  Phone,
-  Layers,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -101,7 +97,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [editingRoute, setEditingRoute] = useState<RouteItem | null>(null);
   const [selectedSlip, setSelectedSlip] = useState<any | null>(null);
 
-  // New Salesperson form state
+  // Form states
   const [spForm, setSpForm] = useState({
     name: '',
     phone: '',
@@ -111,7 +107,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     dailyAllowance: 300,
   });
 
-  // New Route form state
   const [routeForm, setRouteForm] = useState({
     name: '',
     hq: 'Mumbai',
@@ -119,7 +114,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     fixedTA: 300,
   });
 
-  // Settings
   const [adminPinInput, setAdminPinInput] = useState('9999');
   const [workingDaysInput, setWorkingDaysInput] = useState(26);
   const [settingsSuccess, setSettingsSuccess] = useState(false);
@@ -310,138 +304,122 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col md:flex-row text-slate-800">
-      {/* Luxury Obsidian-Indigo Executive Sidebar */}
-      <aside className="w-full md:w-72 bg-[#120d33] text-white flex-shrink-0 flex flex-col justify-between border-r border-indigo-950/80 shadow-2xl relative z-20">
+      {/* Solid Slate Sidebar with Depth */}
+      <aside className="w-full md:w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col justify-between border-r border-slate-800 shadow-lg z-20">
         <div>
           {/* Brand Header */}
-          <div className="p-6 border-b border-white/[0.08] flex items-center gap-3.5">
-            <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#1b1448] to-pink-600/40 p-2 border border-white/20 shadow-md flex items-center justify-center">
-              <Image src="/logo.png" alt="Samar Logo" width={40} height={40} className="object-contain" priority />
+          <div className="p-5 border-b border-slate-800 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center">
+              <Image src="/logo.png" alt="Samar Logo" width={32} height={25} className="object-contain" priority />
             </div>
             <div>
-              <div className="flex items-center gap-1.5">
-                <h1 className="font-black text-base tracking-tight text-white">SAMAR</h1>
-                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-pink-500/30 text-pink-300 border border-pink-400/30">
-                  HQ
-                </span>
-              </div>
-              <p className="text-[10px] text-purple-300/70 font-semibold tracking-wider uppercase mt-0.5">
-                More Than Best
+              <h1 className="font-extrabold text-sm tracking-tight text-white">SAMAR</h1>
+              <p className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">
+                Notebooks HQ
               </p>
             </div>
           </div>
 
-          {/* Nav Items */}
-          <nav className="p-4 space-y-1.5">
+          {/* Navigation Links */}
+          <nav className="p-3 space-y-1">
             <button
               onClick={() => setActiveTab('overview')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                 activeTab === 'overview'
-                  ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-glow-pink'
-                  : 'text-purple-200/70 hover:bg-white/[0.06] hover:text-white'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <BarChart3 className="w-4 h-4" />
                 <span>Today's Overview</span>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 opacity-60" />
             </button>
 
             <button
               onClick={() => setActiveTab('performance')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                 activeTab === 'performance'
-                  ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-glow-pink'
-                  : 'text-purple-200/70 hover:bg-white/[0.06] hover:text-white'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <TrendingUp className="w-4 h-4" />
                 <span>Performance & ROI</span>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 opacity-60" />
             </button>
 
             <button
               onClick={() => setActiveTab('salary')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                 activeTab === 'salary'
-                  ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-glow-pink'
-                  : 'text-purple-200/70 hover:bg-white/[0.06] hover:text-white'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <DollarSign className="w-4 h-4" />
                 <span>Salary Calculator</span>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 opacity-60" />
             </button>
 
             <button
               onClick={() => setActiveTab('team')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                 activeTab === 'team'
-                  ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-glow-pink'
-                  : 'text-purple-200/70 hover:bg-white/[0.06] hover:text-white'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <Users className="w-4 h-4" />
                 <span>Sales Team ({salespeople.length})</span>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 opacity-60" />
             </button>
 
             <button
               onClick={() => setActiveTab('routes')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                 activeTab === 'routes'
-                  ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-glow-pink'
-                  : 'text-purple-200/70 hover:bg-white/[0.06] hover:text-white'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <Compass className="w-4 h-4" />
                 <span>Routes & Fixed TA</span>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 opacity-60" />
             </button>
 
             <button
               onClick={() => setActiveTab('settings')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                 activeTab === 'settings'
-                  ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-glow-pink'
-                  : 'text-purple-200/70 hover:bg-white/[0.06] hover:text-white'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <Settings className="w-4 h-4" />
                 <span>Configuration</span>
               </div>
-              <ChevronRight className="w-3.5 h-3.5 opacity-60" />
             </button>
           </nav>
         </div>
 
-        {/* Sidebar Footer User Widget */}
-        <div className="p-4 border-t border-white/[0.08] space-y-3">
-          <div className="bg-white/[0.04] p-3 rounded-2xl border border-white/[0.06] flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-yellow-400/20 text-yellow-300 font-bold flex items-center justify-center text-xs border border-yellow-400/30">
-                HQ
-              </div>
-              <div>
-                <div className="text-xs font-extrabold text-white">Management</div>
-                <div className="text-[10px] text-purple-300/60 font-semibold">Admin Access</div>
-              </div>
+        {/* User bar */}
+        <div className="p-3 border-t border-slate-800">
+          <div className="bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/60 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-bold text-white">Management Admin</div>
+              <div className="text-[10px] text-slate-400">Owner Access</div>
             </div>
 
             <button
               onClick={onLogout}
               title="Logout"
-              className="p-2 rounded-xl bg-white/[0.06] hover:bg-rose-500/80 text-purple-300 hover:text-white transition-all active:scale-95"
+              className="p-1.5 rounded-lg bg-slate-700 hover:bg-rose-600 text-slate-300 hover:text-white transition-all"
             >
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -452,223 +430,176 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       {/* Main Execution Surface */}
       <div className="flex-1 flex flex-col min-h-screen overflow-y-auto">
         {/* Top Control Bar */}
-        <header className="bg-white/80 backdrop-blur-xl border-b border-slate-200/80 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 z-10 shadow-sm">
+        <header className="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 z-10 shadow-sm">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-                Operations
-              </span>
-              <span className="text-slate-300">/</span>
-              <h2 className="text-base font-extrabold text-slate-900 capitalize tracking-tight">
-                {activeTab === 'overview' && "Live Field Operations"}
-                {activeTab === 'performance' && 'Salesperson Performance & ROI Engine'}
-                {activeTab === 'salary' && 'Payroll & Expense Settlement'}
-                {activeTab === 'team' && 'Field Representative Directory'}
+            <div className="flex items-center gap-2 text-xs text-slate-400 font-semibold">
+              <span>Samar Operations</span>
+              <span>/</span>
+              <span className="text-slate-800 font-bold capitalize">
+                {activeTab === 'overview' && "Today's Field Activity"}
+                {activeTab === 'performance' && 'Salesperson Performance & Value ROI'}
+                {activeTab === 'salary' && 'Salary & Expense Calculation'}
+                {activeTab === 'team' && 'Manage Sales Representatives'}
                 {activeTab === 'routes' && 'Route & Fixed TA Master Table'}
-                {activeTab === 'settings' && 'Global App Configuration'}
-              </h2>
+                {activeTab === 'settings' && 'App Settings & Master PIN'}
+              </span>
             </div>
-            <p className="text-xs text-slate-500 font-medium mt-0.5">
-              Samar Notebooks Distribution Network
-            </p>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-purple-50 border border-purple-200/70 text-purple-800 text-xs font-bold">
-              <Calendar className="w-3.5 h-3.5 text-purple-600" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
+              <Calendar className="w-3.5 h-3.5 text-slate-500" />
               <span>{new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
             </div>
 
             <button
               onClick={fetchInitialData}
-              title="Refresh Real-time Feed"
-              className="p-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-all active:scale-95 border border-slate-200/80"
+              title="Refresh"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition-all"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-pink-600' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
           </div>
         </header>
 
-        {/* Tab 1: Today's Overview */}
+        {/* Tab 1: Overview */}
         {activeTab === 'overview' && (
-          <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto w-full">
-            {/* KPI Executive Summary Grid */}
+          <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
+            {/* KPI Solid Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Card 1: Today's Orders */}
-              <div className="glass-panel rounded-3xl p-5 shadow-executive relative overflow-hidden group">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Today's Orders
-                  </span>
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold border border-emerald-100">
-                    <TrendingUp className="w-5 h-5" />
-                  </div>
-                </div>
-
-                <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums">
+              {/* Today's Orders: Pastel Sage Accent */}
+              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                  Today's Orders
+                </span>
+                <div className="text-2xl font-black text-slate-900 tabular-nums">
                   ₹{todayTotalOrders.toLocaleString('en-IN')}
                 </div>
-                <div className="text-xs font-semibold text-emerald-600 mt-2 flex items-center gap-1">
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                  <span>Real-time Field Bookings</span>
+                <div className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 inline-block mt-2">
+                  Live orders booked
                 </div>
               </div>
 
-              {/* Card 2: Shops Visited */}
-              <div className="glass-panel rounded-3xl p-5 shadow-executive relative overflow-hidden group">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Shops Visited
-                  </span>
-                  <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold border border-purple-100">
-                    <Briefcase className="w-5 h-5" />
-                  </div>
-                </div>
-
-                <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums">
+              {/* Shops Visited: Pastel Slate Accent */}
+              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                  Shops Visited
+                </span>
+                <div className="text-2xl font-black text-slate-900 tabular-nums">
                   {todayTotalCalls}
                 </div>
-                <div className="text-xs font-semibold text-purple-600 mt-2">
-                  Total retail calls made today
+                <div className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 inline-block mt-2">
+                  Total visits made
                 </div>
               </div>
 
-              {/* Card 3: Conversion Rate */}
-              <div className="glass-panel rounded-3xl p-5 shadow-executive relative overflow-hidden group">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Conversion Rate
-                  </span>
-                  <div className="w-10 h-10 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center font-bold border border-pink-100">
-                    <CheckCircle2 className="w-5 h-5" />
-                  </div>
-                </div>
-
-                <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums">
+              {/* Conversion Rate: Pastel Butter Accent */}
+              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                  Conversion Rate
+                </span>
+                <div className="text-2xl font-black text-slate-900 tabular-nums">
                   {todayConversion}%
                 </div>
-                <div className="text-xs font-semibold text-pink-600 mt-2">
-                  {todayTotalProductive} of {todayTotalCalls} shops ordered
+                <div className="text-xs font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 inline-block mt-2">
+                  {todayTotalProductive} of {todayTotalCalls} gave orders
                 </div>
               </div>
 
-              {/* Card 4: Attendance */}
-              <div className="glass-panel rounded-3xl p-5 shadow-executive relative overflow-hidden group">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Active on Field
-                  </span>
-                  <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold border border-blue-100">
-                    <Users className="w-5 h-5" />
-                  </div>
+              {/* Field Attendance: Pastel Indigo Accent */}
+              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                  Active Salesmen
+                </span>
+                <div className="text-2xl font-black text-slate-900 tabular-nums">
+                  {presentCount} <span className="text-sm font-normal text-slate-400">/ {salespeople.length}</span>
                 </div>
-
-                <div className="text-3xl font-black text-slate-900 tracking-tight tabular-nums">
-                  {presentCount} <span className="text-base text-slate-400 font-normal">/ {salespeople.length}</span>
-                </div>
-                <div className="text-xs font-semibold text-slate-500 mt-2">
-                  {leaveCount} representative on leave
+                <div className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200 inline-block mt-2">
+                  {leaveCount} on leave today
                 </div>
               </div>
             </div>
 
-            {/* Salesmen Live Roster */}
-            <div className="space-y-4">
+            {/* Salesmen Status Grid */}
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-purple-600" />
-                    <span>Sales Representatives • Today's Deployment</span>
-                  </h3>
-                  <p className="text-xs text-slate-400 font-medium">
-                    Live route activity, shop visits, and orders reported
-                  </p>
-                </div>
+                <h3 className="text-sm font-bold text-slate-800">
+                  Sales Representatives • Today's Status
+                </h3>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {salespeople.map((sp) => {
                   const rep = todayReports.find((r) => r.salespersonId === sp.id);
 
                   return (
                     <div
                       key={sp.id}
-                      className="glass-panel rounded-3xl p-6 shadow-executive hover:shadow-xl transition-all space-y-4 border border-slate-200/80"
+                      className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
                     >
                       <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#15103a] to-purple-600 text-white font-extrabold flex items-center justify-center shadow-md">
-                            {sp.name.charAt(0)}
-                          </div>
-                          <div>
-                            <div className="font-extrabold text-slate-900 text-sm">{sp.name}</div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200/60 inline-block mt-0.5">
-                              {sp.hq} HQ
-                            </span>
-                          </div>
+                        <div>
+                          <div className="font-bold text-slate-900 text-sm">{sp.name}</div>
+                          <span className="text-[10px] font-semibold text-slate-500">
+                            HQ: {sp.hq}
+                          </span>
                         </div>
 
                         {rep ? (
                           <span
-                            className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+                            className={`text-[10px] font-bold px-2.5 py-1 rounded-md ${
                               rep.attendance === 'present'
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                                 : rep.attendance === 'half_day'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-rose-100 text-rose-800'
+                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                : 'bg-rose-50 text-rose-800 border border-rose-200'
                             }`}
                           >
                             {rep.attendance === 'present' ? '🟢 Present' : rep.attendance === 'half_day' ? '🟡 Half Day' : '🔴 On Leave'}
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-slate-400">
-                            ⏳ Pending
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
+                            ⏳ Not reported
                           </span>
                         )}
                       </div>
 
                       {rep ? (
                         rep.attendance !== 'leave' ? (
-                          <div className="bg-slate-50/90 rounded-2xl p-4 space-y-2.5 text-xs border border-slate-200/60">
+                          <div className="bg-slate-50 rounded-xl p-3 space-y-1.5 text-xs border border-slate-100">
                             <div className="flex justify-between text-slate-600">
                               <span className="text-slate-400">Route:</span>
-                              <span className="font-bold text-slate-800 text-right truncate max-w-[180px]">
-                                {rep.routeName}
-                              </span>
+                              <span className="font-semibold text-slate-800 truncate max-w-[160px]">{rep.routeName}</span>
                             </div>
-
                             <div className="flex justify-between text-slate-600">
                               <span className="text-slate-400">Town:</span>
-                              <span className="font-bold text-slate-800">{rep.town}</span>
+                              <span className="font-semibold text-slate-800">{rep.town}</span>
                             </div>
-
                             <div className="flex justify-between text-slate-600">
-                              <span className="text-slate-400">Shops / Orders:</span>
-                              <span className="font-extrabold text-slate-900">
-                                {rep.totalCalls} calls • <span className="text-emerald-600">{rep.productiveCalls} orders</span>
+                              <span className="text-slate-400">Calls / Orders:</span>
+                              <span className="font-bold text-slate-800">
+                                {rep.totalCalls} / <span className="text-emerald-700">{rep.productiveCalls}</span>
                               </span>
                             </div>
-
-                            <div className="flex justify-between text-slate-600 pt-2 border-t border-slate-200/80">
-                              <span className="text-slate-500 font-medium">Order Value:</span>
-                              <span className="text-base font-black text-pink-600 tabular-nums">
+                            <div className="flex justify-between text-slate-600 pt-1 border-t border-slate-200">
+                              <span className="text-slate-500 font-medium">Orders Booked:</span>
+                              <span className="font-bold text-slate-900 tabular-nums">
                                 ₹{rep.orderValue.toLocaleString('en-IN')}
                               </span>
                             </div>
-
                             <div className="flex justify-between text-[11px] text-slate-500 pt-1">
-                              <span>Fixed TA: ₹{rep.travelAllowance}</span>
+                              <span>TA: ₹{rep.travelAllowance}</span>
                               <span>DA: ₹{rep.dailyAllowance}</span>
                             </div>
                           </div>
                         ) : (
-                          <div className="bg-rose-50/80 border border-rose-200/70 rounded-2xl p-4 text-xs text-rose-700">
-                            <span className="font-bold">Leave Recorded:</span> {rep.notes || 'Informed office'}
+                          <div className="bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs text-rose-800">
+                            <b>On Leave:</b> {rep.notes || 'Informed office'}
                           </div>
                         )
                       ) : (
-                        <div className="bg-slate-50/80 rounded-2xl p-5 text-center text-xs text-slate-400 border border-slate-200/60">
-                          Field report expected at close of business.
+                        <div className="bg-slate-50 rounded-xl p-4 text-center text-xs text-slate-400">
+                          Field report pending for today.
                         </div>
                       )}
                     </div>
@@ -681,28 +612,24 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
         {/* Tab 2: Performance Analytics & ROI */}
         {activeTab === 'performance' && (
-          <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto w-full">
-            {/* Filter Bar */}
-            <div className="glass-panel rounded-3xl p-5 shadow-executive flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-pink-600" /> Pay & Performance Period:
-                </span>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="date"
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                    className="text-xs bg-slate-100 hover:bg-slate-200 border border-slate-200/80 px-3 py-2 rounded-2xl font-bold text-slate-800"
-                  />
-                  <span className="text-xs text-slate-400 font-bold">to</span>
-                  <input
-                    type="date"
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    className="text-xs bg-slate-100 hover:bg-slate-200 border border-slate-200/80 px-3 py-2 rounded-2xl font-bold text-slate-800"
-                  />
-                </div>
+          <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
+            {/* Filter */}
+            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <span className="font-bold text-slate-700">Period:</span>
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold text-slate-800"
+                />
+                <span className="text-slate-400 font-bold">to</span>
+                <input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold text-slate-800"
+                />
               </div>
 
               <div className="flex items-center gap-2 text-xs">
@@ -711,7 +638,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     setFromDate(firstDayOfMonth);
                     setToDate(todayStr);
                   }}
-                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 rounded-2xl font-bold text-slate-700 transition-all active:scale-95"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold text-slate-700"
                 >
                   This Month
                 </button>
@@ -722,7 +649,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     setFromDate(d.toISOString().split('T')[0]);
                     setToDate(todayStr);
                   }}
-                  className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 rounded-2xl font-bold text-slate-700 transition-all active:scale-95"
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold text-slate-700"
                 >
                   Last 7 Days
                 </button>
@@ -730,73 +657,69 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </div>
 
             {/* Performance Ranking Table */}
-            <div className="glass-panel rounded-3xl shadow-executive overflow-hidden border border-slate-200/80">
-              <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-                    Executive ROI & Performance Evaluation
-                  </h3>
-                  <p className="text-xs text-slate-400 font-medium mt-0.5">
-                    Analyzes whether each representative yields sufficient order value vs. compensation cost
-                  </p>
-                </div>
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-5 border-b border-slate-100">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Salesperson Value vs. Cost Analysis
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Compares total order values against salesperson remuneration & allowances
+                </p>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50/80 text-slate-500 uppercase tracking-widest font-extrabold border-b border-slate-200/80">
+                  <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
                     <tr>
-                      <th className="py-4 px-5">Representative</th>
-                      <th className="py-4 px-5">HQ City</th>
-                      <th className="py-4 px-5">Days Worked</th>
-                      <th className="py-4 px-5">Leave Taken</th>
-                      <th className="py-4 px-5">Total Calls</th>
-                      <th className="py-4 px-5">Conversion</th>
-                      <th className="py-4 px-5">Total Orders (₹)</th>
-                      <th className="py-4 px-5">Total Cost (Pay+TA+DA)</th>
-                      <th className="py-4 px-5">Value Multiplier (ROI)</th>
+                      <th className="py-3.5 px-4">Salesperson</th>
+                      <th className="py-3.5 px-4">HQ</th>
+                      <th className="py-3.5 px-4">Days Worked</th>
+                      <th className="py-3.5 px-4">Leave</th>
+                      <th className="py-3.5 px-4">Calls</th>
+                      <th className="py-3.5 px-4">Conversion</th>
+                      <th className="py-3.5 px-4">Total Orders (₹)</th>
+                      <th className="py-3.5 px-4">Total Cost (Pay+TA+DA)</th>
+                      <th className="py-3.5 px-4">Value Multiplier (ROI)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {salaryData.map((item) => (
-                      <tr key={item.salesperson.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="py-4 px-5">
-                          <div className="font-extrabold text-slate-900 text-sm">{item.salesperson.name}</div>
-                          <div className="text-[10px] text-slate-400">📞 {item.salesperson.phone || 'No phone'}</div>
+                      <tr key={item.salesperson.id} className="hover:bg-slate-50/80">
+                        <td className="py-3.5 px-4 font-bold text-slate-900">
+                          {item.salesperson.name}
                         </td>
-                        <td className="py-4 px-5 text-slate-600 font-bold">{item.salesperson.hq}</td>
-                        <td className="py-4 px-5 font-bold text-emerald-700">
+                        <td className="py-3.5 px-4 text-slate-600 font-medium">{item.salesperson.hq}</td>
+                        <td className="py-3.5 px-4 font-semibold text-emerald-700">
                           {item.attendance.workingDaysCount} days
                         </td>
-                        <td className="py-4 px-5 font-bold text-rose-500">
+                        <td className="py-3.5 px-4 font-semibold text-rose-600">
                           {item.attendance.leaveDays} days
                         </td>
-                        <td className="py-4 px-5 text-slate-700 font-bold tabular-nums">
+                        <td className="py-3.5 px-4 text-slate-700 tabular-nums">
                           {item.metrics.totalCalls}
                         </td>
-                        <td className="py-4 px-5">
-                          <span className="font-black text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full border border-purple-200/60">
+                        <td className="py-3.5 px-4">
+                          <span className="font-bold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">
                             {item.metrics.productivityRate}%
                           </span>
                         </td>
-                        <td className="py-4 px-5 font-black text-pink-600 text-sm tabular-nums">
+                        <td className="py-3.5 px-4 font-bold text-slate-900 tabular-nums">
                           ₹{item.metrics.totalOrderValue.toLocaleString('en-IN')}
                         </td>
-                        <td className="py-4 px-5 font-extrabold text-slate-900 tabular-nums">
+                        <td className="py-3.5 px-4 font-semibold text-slate-700 tabular-nums">
                           ₹{item.salary.netPayable.toLocaleString('en-IN')}
                         </td>
-                        <td className="py-4 px-5">
+                        <td className="py-3.5 px-4">
                           <span
-                            className={`font-black text-xs px-3 py-1 rounded-full inline-flex items-center gap-1 ${
+                            className={`font-bold text-xs px-2.5 py-0.5 rounded-md border ${
                               item.metrics.costToValueRatio >= 10
-                                ? 'bg-emerald-100 text-emerald-800 shadow-sm'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                 : item.metrics.costToValueRatio >= 5
-                                ? 'bg-blue-100 text-blue-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-blue-50 text-blue-800 border-blue-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
                             }`}
                           >
-                            <Sparkles className="w-3 h-3" />
-                            <span>{item.metrics.costToValueRatio}x Return</span>
+                            {item.metrics.costToValueRatio}x Return
                           </span>
                         </td>
                       </tr>
@@ -810,29 +733,27 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
         {/* Tab 3: Salary Calculator */}
         {activeTab === 'salary' && (
-          <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto w-full">
-            <div className="glass-panel rounded-3xl p-5 shadow-executive flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="font-extrabold uppercase tracking-wider text-slate-700">
-                  Payroll Cycle:
-                </span>
+          <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
+            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div className="flex items-center gap-3">
+                <span className="font-bold text-slate-700">Salary Period:</span>
                 <input
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="bg-slate-100 border border-slate-200/80 px-3 py-2 rounded-2xl font-bold"
+                  className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold"
                 />
                 <span className="text-slate-400 font-bold">to</span>
                 <input
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="bg-slate-100 border border-slate-200/80 px-3 py-2 rounded-2xl font-bold"
+                  className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl font-semibold"
                 />
               </div>
 
-              <div className="text-xs font-semibold text-slate-500">
-                Formula: <span className="text-slate-800 font-bold">(Base − Leave Deduction) + Total TA + Total DA</span>
+              <div className="text-slate-500 font-medium">
+                Formula: <span className="font-bold text-slate-700">(Base − Leave Deduction) + Total TA + Total DA</span>
               </div>
             </div>
 
@@ -841,73 +762,67 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               {salaryData.map((item) => (
                 <div
                   key={item.salesperson.id}
-                  className="glass-panel rounded-[2rem] p-6 shadow-executive hover:shadow-2xl transition-all flex flex-col justify-between space-y-6 border border-slate-200/80 relative overflow-hidden"
+                  className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between space-y-5"
                 >
-                  <div className="space-y-5">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                       <div>
-                        <h4 className="font-black text-lg text-slate-900 tracking-tight">
-                          {item.salesperson.name}
-                        </h4>
-                        <span className="text-xs text-purple-700 font-bold">
-                          {item.salesperson.hq} Region
-                        </span>
+                        <h4 className="font-bold text-base text-slate-900">{item.salesperson.name}</h4>
+                        <span className="text-xs text-slate-400">HQ: {item.salesperson.hq}</span>
                       </div>
-                      <span className="text-xs font-bold bg-purple-50 text-purple-700 px-3 py-1 rounded-full border border-purple-200/70">
-                        {item.attendance.workingDaysCount} Days Active
+                      <span className="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-md">
+                        {item.attendance.workingDaysCount} Days Worked
                       </span>
                     </div>
 
-                    {/* Breakdown */}
-                    <div className="space-y-3 text-xs">
+                    <div className="space-y-2.5 text-xs">
                       <div className="flex justify-between text-slate-600">
                         <span>Base Salary (Monthly):</span>
-                        <span className="font-bold text-slate-900 tabular-nums">
+                        <span className="font-bold text-slate-800 tabular-nums">
                           ₹{item.salary.baseSalary.toLocaleString('en-IN')}
                         </span>
                       </div>
 
                       <div className="flex justify-between text-rose-600">
-                        <span>Less: Leave Deduction ({item.attendance.leaveDays} days):</span>
+                        <span>Less: Leave ({item.attendance.leaveDays} days):</span>
                         <span className="font-bold tabular-nums">
                           - ₹{item.salary.leaveDeduction.toLocaleString('en-IN')}
                         </span>
                       </div>
 
-                      <div className="flex justify-between text-slate-500 text-[11px] pl-2 border-l-2 border-purple-300">
-                        <span>Net Basic Pay:</span>
+                      <div className="flex justify-between text-slate-500 text-[11px] pl-2 border-l-2 border-slate-200">
+                        <span>Net Base Salary:</span>
                         <span className="font-semibold tabular-nums">
                           ₹{item.salary.netBaseSalary.toLocaleString('en-IN')}
                         </span>
                       </div>
 
                       <div className="flex justify-between text-emerald-700 pt-1">
-                        <span>+ Travel Allowance (TA claimed):</span>
+                        <span>+ Travel Allowance (TA):</span>
                         <span className="font-bold tabular-nums">
                           + ₹{item.salary.totalTA.toLocaleString('en-IN')}
                         </span>
                       </div>
 
                       <div className="flex justify-between text-emerald-700">
-                        <span>+ Daily Allowance (DA earned):</span>
+                        <span>+ Daily Allowance (DA):</span>
                         <span className="font-bold tabular-nums">
                           + ₹{item.salary.totalDA.toLocaleString('en-IN')}
                         </span>
                       </div>
 
-                      {/* Net Total Box */}
-                      <div className="pt-4 border-t-2 border-dashed border-slate-200 flex items-center justify-between">
+                      <div className="pt-3 border-t-2 border-dashed border-slate-200 flex items-center justify-between">
                         <div>
-                          <div className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                             Net Total Payable
                           </div>
-                          <div className="text-2xl font-black text-[#15103a] tabular-nums mt-0.5">
+                          <div className="text-xl font-black text-slate-900 tabular-nums">
                             ₹{item.salary.netPayable.toLocaleString('en-IN')}
                           </div>
                         </div>
 
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
-                          Ready for Payout
+                        <span className="text-[10px] font-bold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">
+                          Payable
                         </span>
                       </div>
                     </div>
@@ -915,10 +830,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                   <button
                     onClick={() => setSelectedSlip(item)}
-                    className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 shadow-md active:scale-95"
+                    className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"
                   >
-                    <Printer className="w-4 h-4 text-yellow-300" />
-                    <span>View & Print Official Slip</span>
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>View & Print Pay Slip</span>
                   </button>
                 </div>
               ))}
@@ -926,16 +841,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
         )}
 
-        {/* Tab 4: Team Management */}
+        {/* Tab 4: Team */}
         {activeTab === 'team' && (
-          <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto w-full">
+          <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-                  Field Sales Representatives
+                <h3 className="text-base font-bold text-slate-900">
+                  Sales Representatives
                 </h3>
-                <p className="text-xs text-slate-400 font-medium">
-                  Add, update compensation, or remove sales staff
+                <p className="text-xs text-slate-400">
+                  Manage field representatives, PIN codes, base salaries, and DA rates
                 </p>
               </div>
 
@@ -945,59 +860,54 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   setSpForm({ name: '', phone: '', pin: '', hq: 'Mumbai', baseSalary: 15000, dailyAllowance: 300 });
                   setShowAddSalespersonModal(true);
                 }}
-                className="py-3 px-5 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-extrabold text-xs rounded-2xl shadow-glow-pink flex items-center gap-2 active:scale-95 transition-all"
+                className="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5 transition-all"
               >
                 <UserPlus className="w-4 h-4" />
-                <span>+ Onboard Salesperson</span>
+                <span>+ Add Salesperson</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {salespeople.map((sp) => (
                 <div
                   key={sp.id}
-                  className="glass-panel rounded-3xl p-6 shadow-executive border border-slate-200/80 space-y-4"
+                  className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
                 >
                   <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#120d33] to-purple-600 text-white font-black text-lg flex items-center justify-center shadow-md">
-                        {sp.name.charAt(0)}
-                      </div>
-                      <div>
-                        <h4 className="font-extrabold text-slate-900 text-sm">{sp.name}</h4>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200/60 inline-block mt-0.5">
-                          {sp.hq} HQ
-                        </span>
-                      </div>
+                    <div>
+                      <h4 className="font-bold text-slate-900 text-sm">{sp.name}</h4>
+                      <span className="text-[10px] font-semibold text-slate-500">
+                        HQ: {sp.hq}
+                      </span>
                     </div>
 
-                    <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                    <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">
                       Active
                     </span>
                   </div>
 
-                  <div className="space-y-2 text-xs bg-slate-50/90 p-4 rounded-2xl border border-slate-200/60">
+                  <div className="space-y-1.5 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <div className="flex justify-between">
                       <span className="text-slate-400">Phone:</span>
-                      <span className="font-bold text-slate-800">{sp.phone || '—'}</span>
+                      <span className="font-medium text-slate-800">{sp.phone || '—'}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Access PIN:</span>
-                      <span className="font-mono font-black text-purple-700 bg-purple-100 px-2 py-0.5 rounded-lg border border-purple-200">
+                      <span className="text-slate-400">PIN:</span>
+                      <span className="font-mono font-bold text-slate-900 bg-white px-1.5 rounded border border-slate-200">
                         {sp.pin}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Base Salary:</span>
-                      <span className="font-black text-slate-900">₹{sp.baseSalary.toLocaleString('en-IN')}</span>
+                      <span className="text-slate-400">Monthly Base:</span>
+                      <span className="font-bold text-slate-900">₹{sp.baseSalary.toLocaleString('en-IN')}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-400">Daily DA:</span>
-                      <span className="font-black text-pink-600">₹{sp.dailyAllowance} / day</span>
+                      <span className="font-bold text-slate-900">₹{sp.dailyAllowance} / day</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
                     <button
                       onClick={() => {
                         setEditingSalesperson(sp);
@@ -1011,18 +921,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         });
                         setShowAddSalespersonModal(true);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 transition-all"
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1"
                     >
-                      <Edit2 className="w-3.5 h-3.5 text-purple-600" />
-                      <span>Edit</span>
+                      <Edit2 className="w-3 h-3" /> Edit
                     </button>
 
                     <button
                       onClick={() => handleDeleteSalesperson(sp.id, sp.name)}
-                      className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs flex items-center gap-1.5 transition-all"
+                      className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs flex items-center gap-1"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Remove</span>
+                      <Trash2 className="w-3 h-3" /> Remove
                     </button>
                   </div>
                 </div>
@@ -1031,16 +939,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
         )}
 
-        {/* Tab 5: Routes & Fixed TA */}
+        {/* Tab 5: Routes */}
         {activeTab === 'routes' && (
-          <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto w-full">
+          <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-                  Master Route & Fixed Travel Allowance Table
+                <h3 className="text-base font-bold text-slate-900">
+                  Master Route & Fixed TA Directory
                 </h3>
-                <p className="text-xs text-slate-400 font-medium">
-                  Sets the default fixed TA awarded to salespeople when they select a route
+                <p className="text-xs text-slate-400">
+                  Define assigned routes and their fixed travel allowances
                 </p>
               </div>
 
@@ -1050,34 +958,34 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   setRouteForm({ name: '', hq: 'Mumbai', town: '', fixedTA: 300 });
                   setShowAddRouteModal(true);
                 }}
-                className="py-3 px-5 bg-gradient-to-r from-purple-700 to-indigo-800 hover:from-purple-800 hover:to-indigo-900 text-white font-extrabold text-xs rounded-2xl shadow-glow-purple flex items-center gap-2 active:scale-95 transition-all"
+                className="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5 transition-all"
               >
                 <Plus className="w-4 h-4" />
-                <span>+ Define New Route</span>
+                <span>+ Add Route</span>
               </button>
             </div>
 
-            <div className="glass-panel rounded-3xl shadow-executive overflow-hidden border border-slate-200/80">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/80 text-slate-500 uppercase tracking-widest font-extrabold border-b border-slate-200/80">
+                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
                   <tr>
-                    <th className="py-4 px-5">Route Name</th>
-                    <th className="py-4 px-5">HQ City</th>
-                    <th className="py-4 px-5">Town / Market</th>
-                    <th className="py-4 px-5">Fixed TA Amount (₹)</th>
-                    <th className="py-4 px-5 text-right">Actions</th>
+                    <th className="py-3.5 px-4">Route Name</th>
+                    <th className="py-3.5 px-4">HQ City</th>
+                    <th className="py-3.5 px-4">Town / Market</th>
+                    <th className="py-3.5 px-4">Fixed TA Amount (₹)</th>
+                    <th className="py-3.5 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {routes.map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-4 px-5 font-extrabold text-slate-900 text-sm">{r.name}</td>
-                      <td className="py-4 px-5 font-bold text-slate-600">{r.hq}</td>
-                      <td className="py-4 px-5 font-bold text-slate-700">{r.town}</td>
-                      <td className="py-4 px-5 font-black text-amber-700 text-sm tabular-nums">
+                    <tr key={r.id} className="hover:bg-slate-50">
+                      <td className="py-3.5 px-4 font-bold text-slate-900">{r.name}</td>
+                      <td className="py-3.5 px-4 text-slate-600">{r.hq}</td>
+                      <td className="py-3.5 px-4 text-slate-600">{r.town}</td>
+                      <td className="py-3.5 px-4 font-bold text-amber-900 tabular-nums">
                         ₹{r.fixedTA}
                       </td>
-                      <td className="py-4 px-5 text-right space-x-2">
+                      <td className="py-3.5 px-4 text-right space-x-1.5">
                         <button
                           onClick={() => {
                             setEditingRoute(r);
@@ -1089,13 +997,13 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                             });
                             setShowAddRouteModal(true);
                           }}
-                          className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-purple-700"
+                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteRoute(r.id)}
-                          className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600"
+                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1110,38 +1018,38 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
         {/* Tab 6: Settings */}
         {activeTab === 'settings' && (
-          <div className="p-6 md:p-8 space-y-8 max-w-xl mx-auto w-full">
-            <div className="glass-panel rounded-[2.5rem] p-8 shadow-executive space-y-6 border border-slate-200/80">
+          <div className="p-6 md:p-8 space-y-6 max-w-lg mx-auto w-full">
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
               <div>
-                <h3 className="text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-                  <Settings className="w-5 h-5 text-purple-600" />
-                  <span>System Configuration</span>
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Settings className="w-4 h-4 text-slate-600" />
+                  <span>Configuration</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Set master admin security credentials and monthly calculation rules
+                  Set master admin PIN code and monthly payroll parameters
                 </p>
               </div>
 
-              <form onSubmit={handleSaveSettings} className="space-y-5 text-xs">
+              <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
                 <div>
-                  <label className="font-extrabold text-slate-800 block mb-1.5 uppercase tracking-wider text-[11px]">
-                    Master Management Admin PIN
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Management Admin PIN
                   </label>
                   <input
                     type="password"
                     maxLength={6}
                     value={adminPinInput}
                     onChange={(e) => setAdminPinInput(e.target.value)}
-                    className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-mono text-base font-bold outline-none focus:ring-2 focus:ring-purple-600 shadow-inner"
+                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-mono text-sm font-bold outline-none focus:border-slate-400"
                   />
-                  <p className="text-[10px] text-slate-400 mt-1 font-medium">
-                    Used to access this administrative control room.
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    PIN code used to enter this dashboard.
                   </p>
                 </div>
 
                 <div>
-                  <label className="font-extrabold text-slate-800 block mb-1.5 uppercase tracking-wider text-[11px]">
-                    Standard Working Days in a Month
+                  <label className="font-bold text-slate-700 block mb-1">
+                    Working Days in a Month (Default: 26)
                   </label>
                   <input
                     type="number"
@@ -1149,22 +1057,22 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     max="31"
                     value={workingDaysInput}
                     onChange={(e) => setWorkingDaysInput(Number(e.target.value))}
-                    className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl font-black text-base outline-none focus:ring-2 focus:ring-purple-600 shadow-inner"
+                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-sm outline-none focus:border-slate-400"
                   />
-                  <p className="text-[10px] text-slate-400 mt-1 font-medium">
-                    Divisor for calculating leave salary deduction: (Base Salary ÷ Working Days × Leave Days).
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    Used for leave salary deduction: (Base Salary ÷ Working Days × Leave Days).
                   </p>
                 </div>
 
                 {settingsSuccess && (
-                  <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-700 font-bold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4" /> System parameters updated successfully!
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 font-semibold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4" /> Settings updated successfully!
                   </div>
                 )}
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 bg-[#120d33] hover:bg-[#1f1754] text-white font-extrabold rounded-2xl shadow-executive transition-all active:scale-95"
+                  className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition-all"
                 >
                   Save Configuration
                 </button>
@@ -1176,46 +1084,46 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
       {/* Modal: Add/Edit Salesperson */}
       {showAddSalespersonModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2.5rem] p-7 max-w-md w-full shadow-2xl space-y-4 animate-scaleUp">
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-black text-base text-slate-900 tracking-tight">
-                {editingSalesperson ? 'Edit Representative' : 'Onboard New Salesperson'}
+              <h3 className="font-bold text-base text-slate-900">
+                {editingSalesperson ? 'Edit Representative' : 'Add New Salesperson'}
               </h3>
               <button
                 onClick={() => setShowAddSalespersonModal(false)}
-                className="p-2 rounded-full text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-full text-slate-400 hover:text-slate-600"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveSalesperson} className="space-y-3.5 text-xs">
+            <form onSubmit={handleSaveSalesperson} className="space-y-3 text-xs">
               <div>
-                <label className="font-extrabold text-slate-700 block mb-1">Full Name *</label>
+                <label className="font-bold text-slate-700 block mb-1">Full Name *</label>
                 <input
                   type="text"
                   required
                   value={spForm.name}
                   onChange={(e) => setSpForm({ ...spForm, name: e.target.value })}
                   placeholder="e.g. Ramesh Kulkarni"
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-pink-500"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="font-extrabold text-slate-700 block mb-1">Phone Number</label>
+                  <label className="font-bold text-slate-700 block mb-1">Phone</label>
                   <input
                     type="tel"
                     value={spForm.phone}
                     onChange={(e) => setSpForm({ ...spForm, phone: e.target.value })}
                     placeholder="98XXXXXXXX"
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-medium outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
                   />
                 </div>
                 <div>
-                  <label className="font-extrabold text-slate-700 block mb-1">4-Digit Access PIN *</label>
+                  <label className="font-bold text-slate-700 block mb-1">4-Digit PIN *</label>
                   <input
                     type="text"
                     required
@@ -1223,59 +1131,59 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     value={spForm.pin}
                     onChange={(e) => setSpForm({ ...spForm, pin: e.target.value })}
                     placeholder="e.g. 4444"
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-mono font-black text-purple-700 outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="font-extrabold text-slate-700 block mb-1">Assigned HQ City *</label>
+                <label className="font-bold text-slate-700 block mb-1">HQ City *</label>
                 <input
                   type="text"
                   required
                   value={spForm.hq}
                   onChange={(e) => setSpForm({ ...spForm, hq: e.target.value })}
-                  placeholder="e.g. Mumbai, Pune, Nagpur"
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-pink-500"
+                  placeholder="e.g. Mumbai, Pune"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="font-extrabold text-slate-700 block mb-1">Monthly Base (₹)</label>
+                  <label className="font-bold text-slate-700 block mb-1">Monthly Base (₹)</label>
                   <input
                     type="number"
                     required
                     value={spForm.baseSalary}
                     onChange={(e) => setSpForm({ ...spForm, baseSalary: Number(e.target.value) })}
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-black outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
                   />
                 </div>
                 <div>
-                  <label className="font-extrabold text-slate-700 block mb-1">Daily DA Rate (₹)</label>
+                  <label className="font-bold text-slate-700 block mb-1">Daily DA Rate (₹)</label>
                   <input
                     type="number"
                     required
                     value={spForm.dailyAllowance}
                     onChange={(e) => setSpForm({ ...spForm, dailyAllowance: Number(e.target.value) })}
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-black outline-none focus:ring-2 focus:ring-pink-500"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 flex gap-2.5">
+              <div className="pt-2 flex gap-2">
                 <button
                   type="button"
                   onClick={() => setShowAddSalespersonModal(false)}
-                  className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 rounded-2xl text-slate-700 font-extrabold"
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white rounded-2xl font-extrabold shadow-glow-pink"
+                  className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold shadow-sm"
                 >
-                  {editingSalesperson ? 'Update' : 'Confirm & Save'}
+                  {editingSalesperson ? 'Update' : 'Save'}
                 </button>
               </div>
             </form>
@@ -1285,80 +1193,80 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
       {/* Modal: Add/Edit Route */}
       {showAddRouteModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2.5rem] p-7 max-w-md w-full shadow-2xl space-y-4 animate-scaleUp">
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="font-black text-base text-slate-900 tracking-tight">
-                {editingRoute ? 'Edit Master Route' : 'Define Master Route & TA'}
+              <h3 className="font-bold text-base text-slate-900">
+                {editingRoute ? 'Edit Route & TA' : 'Add New Route with Fixed TA'}
               </h3>
               <button
                 onClick={() => setShowAddRouteModal(false)}
-                className="p-2 rounded-full text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-full text-slate-400 hover:text-slate-600"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveRoute} className="space-y-3.5 text-xs">
+            <form onSubmit={handleSaveRoute} className="space-y-3 text-xs">
               <div>
-                <label className="font-extrabold text-slate-700 block mb-1">Route Path / Coverage *</label>
+                <label className="font-bold text-slate-700 block mb-1">Route Path *</label>
                 <input
                   type="text"
                   required
                   value={routeForm.name}
                   onChange={(e) => setRouteForm({ ...routeForm, name: e.target.value })}
                   placeholder="e.g. Borivali → Kandivali → Malad"
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="font-extrabold text-slate-700 block mb-1">HQ City</label>
+                  <label className="font-bold text-slate-700 block mb-1">HQ City</label>
                   <input
                     type="text"
                     value={routeForm.hq}
                     onChange={(e) => setRouteForm({ ...routeForm, hq: e.target.value })}
                     placeholder="e.g. Mumbai"
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-purple-600"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
                   />
                 </div>
                 <div>
-                  <label className="font-extrabold text-slate-700 block mb-1">Town / Market</label>
+                  <label className="font-bold text-slate-700 block mb-1">Town / Market</label>
                   <input
                     type="text"
                     value={routeForm.town}
                     onChange={(e) => setRouteForm({ ...routeForm, town: e.target.value })}
                     placeholder="e.g. Malad"
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-bold outline-none focus:ring-2 focus:ring-purple-600"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="font-extrabold text-slate-700 block mb-1">Fixed TA Policy (₹) *</label>
+                <label className="font-bold text-slate-700 block mb-1">Fixed TA Policy (₹) *</label>
                 <input
                   type="number"
                   required
                   value={routeForm.fixedTA}
                   onChange={(e) => setRouteForm({ ...routeForm, fixedTA: Number(e.target.value) })}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl font-black outline-none focus:ring-2 focus:ring-purple-600"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
                 />
               </div>
 
-              <div className="pt-3 flex gap-2.5">
+              <div className="pt-2 flex gap-2">
                 <button
                   type="button"
                   onClick={() => setShowAddRouteModal(false)}
-                  className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 rounded-2xl text-slate-700 font-extrabold"
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-3 bg-[#120d33] hover:bg-[#1f1754] text-white rounded-2xl font-extrabold shadow-executive"
+                  className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold shadow-sm"
                 >
-                  {editingRoute ? 'Update Route' : 'Save Route'}
+                  {editingRoute ? 'Update' : 'Save'}
                 </button>
               </div>
             </form>
@@ -1366,113 +1274,113 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         </div>
       )}
 
-      {/* Modal: Executive Official Salary Slip */}
+      {/* Modal: Official Pay Slip (PDF / Print Ready) */}
       {selectedSlip && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[2.5rem] p-8 max-w-xl w-full shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto border border-slate-200">
-            {/* Slip Header with Brand Logo */}
-            <div className="flex items-center justify-between border-b pb-4">
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto border border-slate-200">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-3">
-                <div className="relative w-12 h-12 rounded-2xl bg-[#120d33] p-2 flex items-center justify-center">
-                  <Image src="/logo.png" alt="Samar Logo" width={40} height={40} className="object-contain" />
+                <div className="w-12 h-10 rounded-xl bg-slate-50 border border-slate-200 p-1 flex items-center justify-center">
+                  <Image src="/logo.png" alt="Samar Logo" width={38} height={30} className="object-contain" />
                 </div>
                 <div>
-                  <h3 className="font-black text-base text-slate-900 tracking-tight">SAMAR NOTEBOOKS</h3>
-                  <p className="text-[10px] text-pink-600 font-black tracking-widest uppercase">
-                    More Than Best • Official Compensation Statement
+                  <h3 className="font-black text-sm text-slate-900">SAMAR NOTEBOOKS</h3>
+                  <p className="text-[10px] text-slate-500 font-semibold uppercase">
+                    More Than Best • Salary Slip
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setSelectedSlip(null)}
-                className="p-2 rounded-full text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-full text-slate-400 hover:text-slate-600"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Employee Information */}
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/70 text-xs space-y-1.5">
+            {/* Employee Meta */}
+            <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1">
               <div className="flex justify-between">
-                <span className="text-slate-400 font-medium">Employee Name:</span>
-                <span className="font-black text-slate-900 text-sm">{selectedSlip.salesperson.name}</span>
+                <span className="text-slate-400">Employee:</span>
+                <span className="font-bold text-slate-900">{selectedSlip.salesperson.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400 font-medium">Designation / HQ:</span>
-                <span className="font-bold text-slate-800">Field Sales Representative ({selectedSlip.salesperson.hq})</span>
+                <span className="text-slate-400">HQ:</span>
+                <span className="font-semibold text-slate-800">{selectedSlip.salesperson.hq}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400 font-medium">Payment Statement Period:</span>
-                <span className="font-extrabold text-purple-800">
+                <span className="text-slate-400">Pay Period:</span>
+                <span className="font-bold text-slate-800">
                   {selectedSlip.period.fromDate} to {selectedSlip.period.toDate}
                 </span>
               </div>
             </div>
 
-            {/* Attendance & Performance Grid */}
-            <div className="grid grid-cols-3 gap-3 text-center text-xs">
-              <div className="bg-purple-50 p-3 rounded-2xl border border-purple-100">
-                <span className="text-[10px] text-purple-600 font-bold uppercase tracking-wider">Days Worked</span>
-                <div className="font-black text-purple-900 text-lg mt-0.5 tabular-nums">
+            {/* Attendance & Orders Pill Grid */}
+            <div className="grid grid-cols-3 gap-2 text-center text-xs">
+              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <span className="text-[10px] text-slate-500 font-semibold">Days Worked</span>
+                <div className="font-bold text-slate-900 mt-0.5 tabular-nums">
                   {selectedSlip.attendance.workingDaysCount}
                 </div>
               </div>
-              <div className="bg-rose-50 p-3 rounded-2xl border border-rose-100">
-                <span className="text-[10px] text-rose-600 font-bold uppercase tracking-wider">Leave Days</span>
-                <div className="font-black text-rose-900 text-lg mt-0.5 tabular-nums">
+              <div className="bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+                <span className="text-[10px] text-rose-700 font-semibold">Leave Days</span>
+                <div className="font-bold text-rose-900 mt-0.5 tabular-nums">
                   {selectedSlip.attendance.leaveDays}
                 </div>
               </div>
-              <div className="bg-emerald-50 p-3 rounded-2xl border border-emerald-100">
-                <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">Orders Generated</span>
-                <div className="font-black text-emerald-900 text-lg mt-0.5 tabular-nums">
+              <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                <span className="text-[10px] text-emerald-700 font-semibold">Orders Booked</span>
+                <div className="font-bold text-emerald-900 mt-0.5 tabular-nums">
                   ₹{selectedSlip.metrics.totalOrderValue.toLocaleString('en-IN')}
                 </div>
               </div>
             </div>
 
-            {/* Itemized Calculation Ledger */}
-            <div className="border border-slate-200 rounded-2xl overflow-hidden text-xs">
-              <div className="bg-slate-100/80 px-4 py-2.5 font-extrabold text-slate-700 flex justify-between uppercase tracking-wider text-[10px]">
-                <span>Component Description</span>
+            {/* Itemized Table */}
+            <div className="border border-slate-200 rounded-xl overflow-hidden text-xs">
+              <div className="bg-slate-100 px-4 py-2 font-bold text-slate-700 flex justify-between uppercase text-[10px]">
+                <span>Component</span>
                 <span>Amount (₹)</span>
               </div>
               <div className="divide-y divide-slate-100">
-                <div className="px-4 py-2.5 flex justify-between text-slate-700">
+                <div className="px-4 py-2 flex justify-between text-slate-700">
                   <span>Gross Monthly Base Salary</span>
                   <span className="font-bold tabular-nums">₹{selectedSlip.salary.baseSalary.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="px-4 py-2.5 flex justify-between text-rose-600">
-                  <span>Less: Leave Deductions ({selectedSlip.attendance.leaveDays} days × ₹{Math.round(selectedSlip.salary.baseSalary / selectedSlip.salary.workingDaysPerMonth)}/day)</span>
+                <div className="px-4 py-2 flex justify-between text-rose-600">
+                  <span>Less: Leave Deductions ({selectedSlip.attendance.leaveDays} days)</span>
                   <span className="font-bold tabular-nums">- ₹{selectedSlip.salary.leaveDeduction.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="px-4 py-2.5 flex justify-between bg-slate-50 font-bold text-slate-800">
+                <div className="px-4 py-2 flex justify-between bg-slate-50 font-bold text-slate-800">
                   <span>Net Basic Remuneration</span>
                   <span className="tabular-nums">₹{selectedSlip.salary.netBaseSalary.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="px-4 py-2.5 flex justify-between text-emerald-700">
+                <div className="px-4 py-2 flex justify-between text-emerald-700">
                   <span>Add: Route Travel Allowance (TA claimed)</span>
                   <span className="font-bold tabular-nums">+ ₹{selectedSlip.salary.totalTA.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="px-4 py-2.5 flex justify-between text-emerald-700">
+                <div className="px-4 py-2 flex justify-between text-emerald-700">
                   <span>Add: Daily Allowance (DA earned)</span>
                   <span className="font-bold tabular-nums">+ ₹{selectedSlip.salary.totalDA.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="px-4 py-3.5 flex justify-between bg-purple-50 font-black text-sm text-[#120d33] border-t-2 border-purple-200">
-                  <span>TOTAL NET REMUNERATION PAYABLE</span>
-                  <span className="text-base text-pink-600 tabular-nums">₹{selectedSlip.salary.netPayable.toLocaleString('en-IN')}</span>
+                <div className="px-4 py-3 flex justify-between bg-slate-900 font-black text-sm text-white">
+                  <span>TOTAL NET PAYABLE</span>
+                  <span className="tabular-nums">₹{selectedSlip.salary.netPayable.toLocaleString('en-IN')}</span>
                 </div>
               </div>
             </div>
 
-            {/* Print Action */}
-            <div className="pt-2 flex gap-3">
+            {/* Print button */}
+            <div className="pt-2">
               <button
                 onClick={() => window.print()}
-                className="flex-1 py-3.5 bg-[#120d33] hover:bg-[#1f1754] text-white rounded-2xl text-xs font-black flex items-center justify-center gap-2 shadow-executive transition-all active:scale-95"
+                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all"
               >
-                <Printer className="w-4 h-4 text-yellow-300" />
-                <span>Print Official Pay Slip (PDF)</span>
+                <Printer className="w-4 h-4" />
+                <span>Print / Save as PDF</span>
               </button>
             </div>
           </div>

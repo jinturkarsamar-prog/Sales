@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,18 +6,15 @@
 
 :root {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --samar-navy: #15103a;
-  --samar-indigo: #251b68;
-  --samar-purple: #3a2b9e;
-  --samar-magenta: #e51d7c;
-  --samar-rose: #f43f5e;
-  --samar-gold: #fbbf24;
+  --bg-canvas: #f8fafc;
+  --surface-card: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: #0d0a21;
+  background-color: #f8fafc;
   color: #0f172a;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -28,111 +25,50 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Tabular numbers for clean financial alignment */
+/* Tabular numbers for clean numeric & financial alignment */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Glassmorphism primitives */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 10px 30px -10px rgba(21, 16, 58, 0.08), 0 1px 3px rgba(0, 0, 0, 0.02);
+/* Solid card elevation with real depth — NO glassmorphism */
+.premium-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.03), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
 }
 
-.glass-panel-dark {
-  background: rgba(28, 22, 69, 0.65);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+.premium-card-raised {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.04), 0 12px 24px -4px rgba(15, 23, 42, 0.06);
 }
 
-.glass-card-interactive {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+.premium-card-hover {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.glass-card-interactive:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 34px -10px rgba(37, 27, 104, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
-}
-
-/* Luxury card shadow */
-.shadow-executive {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -4px rgba(27, 20, 80, 0.08), 0 20px 48px -8px rgba(27, 20, 80, 0.06);
+.premium-card-hover:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.08), 0 2px 4px -1px rgba(15, 23, 42, 0.03);
+  transform: translateY(-1px);
 }
 
-.shadow-glow-pink {
-  box-shadow: 0 10px 25px -5px rgba(229, 29, 124, 0.35);
-}
-
-.shadow-glow-purple {
-  box-shadow: 0 10px 25px -5px rgba(58, 43, 158, 0.35);
-}
-
-.shadow-glow-gold {
-  box-shadow: 0 10px 25px -5px rgba(251, 191, 36, 0.3);
-}
-
-/* Ambient gradient background helper */
-.ambient-mesh {
-  background: 
-    radial-gradient(circle at 10% 20%, rgba(229, 29, 124, 0.15) 0%, transparent 40%),
-    radial-gradient(circle at 90% 10%, rgba(58, 43, 158, 0.22) 0%, transparent 45%),
-    radial-gradient(circle at 50% 85%, rgba(251, 191, 36, 0.08) 0%, transparent 50%),
-    linear-gradient(135deg, #0e0a24 0%, #17113f 50%, #0d0922 100%);
-}
-
-.ambient-light-mesh {
-  background: 
-    radial-gradient(circle at 0% 0%, rgba(235, 29, 123, 0.04) 0%, transparent 35%),
-    radial-gradient(circle at 100% 0%, rgba(58, 43, 158, 0.06) 0%, transparent 40%),
-    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-}
-
-/* Custom scrollbars */
+/* Subtle, tasteful scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.6);
+  background: #94a3b8;
 }
 
-/* Shimmer animation */
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-.animate-shimmer {
-  position: relative;
-  overflow: hidden;
-}
-.animate-shimmer::after {
-  content: '';
-  position: absolute;
-  top: 0; right: 0; bottom: 0; left: 0;
-  transform: translateX(-100%);
-  background-image: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0,
-    rgba(255, 255, 255, 0.12) 20%,
-    rgba(255, 255, 255, 0.25) 60%,
-    rgba(255, 255, 255, 0)
-  );
-  animation: shimmer 2.5s infinite;
-}
-
-/* Touch active scales */
-.tap-active:active {
-  transform: scale(0.965);
+/* Smooth button click feedback */
+button:active {
+  transform: scale(0.985);
 }
