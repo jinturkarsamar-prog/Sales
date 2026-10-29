@@ -175,17 +175,17 @@
       "date": "2026-10-29",
       "attendance": "present",
       "hq": "Mumbai",
-      "routeId": "rt_2",
-      "routeName": "Dadar → Kurla → Ghatkopar",
-      "town": "Kurla",
-      "totalCalls": 24,
-      "productiveCalls": 18,
-      "orderValue": 42000,
-      "travelAllowance": 280,
+      "routeId": "rt_1",
+      "routeName": "Andheri → Goregaon → Malad",
+      "town": "H",
+      "totalCalls": 15,
+      "productiveCalls": 15,
+      "orderValue": 25000,
+      "travelAllowance": 350,
       "dailyAllowance": 300,
-      "notes": "Wholesalers requested expedited delivery for Samar A4 notebooks",
+      "notes": "",
       "submittedAt": "2026-10-29T12:30:00Z",
-      "updatedAt": "2026-10-29T12:30:00Z"
+      "updatedAt": "2026-10-29T12:18:17.097Z"
     },
     {
       "id": "rep_5",
@@ -205,6 +205,25 @@
       "notes": "Retailers stocking up for school reopenings",
       "submittedAt": "2026-10-29T12:45:00Z",
       "updatedAt": "2026-10-29T12:45:00Z"
+    },
+    {
+      "id": "rep_1793276472676",
+      "salespersonId": "sp_3",
+      "salespersonName": "Sunil Verma",
+      "date": "2026-10-29",
+      "attendance": "present",
+      "hq": "Nashik",
+      "routeId": "rt_5",
+      "routeName": "Panchavati → Old CBS → College Road",
+      "town": "College Road",
+      "totalCalls": 15,
+      "productiveCalls": 10,
+      "orderValue": 25000,
+      "travelAllowance": 240,
+      "dailyAllowance": 250,
+      "notes": "",
+      "submittedAt": "2026-10-29T12:21:12.676Z",
+      "updatedAt": "2026-10-29T12:21:12.676Z"
     }
   ],
   "holidays": [
