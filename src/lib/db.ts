@@ -1,0 +1,236 @@
+import fs from 'fs';
+import path from 'path';
+
+export interface Salesperson {
+  id: string;
+  name: string;
+  phone: string;
+  pin: string;
+  hq: string;
+  baseSalary: number;
+  dailyAllowance: number;
+  status: 'active' | 'inactive';
+  joinedDate: string;
+}
+
+export interface RouteItem {
+  id: string;
+  name: string;
+  hq: string;
+  town: string;
+  fixedTA: number;
+}
+
+export interface DailyReport {
+  id: string;
+  salespersonId: string;
+  salespersonName: string;
+  date: string; // YYYY-MM-DD
+  attendance: 'present' | 'leave' | 'half_day';
+  hq: string;
+  routeId?: string;
+  routeName: string;
+  town: string;
+  totalCalls: number;
+  productiveCalls: number;
+  orderValue: number;
+  travelAllowance: number;
+  dailyAllowance: number;
+  notes?: string;
+  submittedAt: string;
+  updatedAt: string;
+}
+
+export interface AppSettings {
+  adminPin: string;
+  companyName: string;
+  tagline: string;
+  workingDaysPerMonth: number;
+  currency: string;
+}
+
+export interface DatabaseSchema {
+  settings: AppSettings;
+  salespeople: Salesperson[];
+  routes: RouteItem[];
+  reports: DailyReport[];
+}
+
+const DATA_DIR = path.join(process.cwd(), 'data');
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+
+const INITIAL_DATA: DatabaseSchema = {
+  settings: {
+    adminPin: '9999',
+    companyName: 'Samar Notebooks',
+    tagline: 'More Than Best',
+    workingDaysPerMonth: 26,
+    currency: '₹',
+  },
+  salespeople: [
+    {
+      id: 'sp_1',
+      name: 'Raj Sharma',
+      phone: '9820011223',
+      pin: '1111',
+      hq: 'Mumbai',
+      baseSalary: 16000,
+      dailyAllowance: 300,
+      status: 'active',
+      joinedDate: '2026-01-10',
+    },
+    {
+      id: 'sp_2',
+      name: 'Amit Patel',
+      phone: '9821122334',
+      pin: '2222',
+      hq: 'Pune',
+      baseSalary: 15000,
+      dailyAllowance: 280,
+      status: 'active',
+      joinedDate: '2026-02-15',
+    },
+    {
+      id: 'sp_3',
+      name: 'Sunil Verma',
+      phone: '9822233445',
+      pin: '3333',
+      hq: 'Nashik',
+      baseSalary: 14500,
+      dailyAllowance: 250,
+      status: 'active',
+      joinedDate: '2026-03-01',
+    },
+  ],
+  routes: [
+    { id: 'rt_1', name: 'Andheri → Goregaon → Malad', hq: 'Mumbai', town: 'Goregaon', fixedTA: 350 },
+    { id: 'rt_2', name: 'Dadar → Kurla → Ghatkopar', hq: 'Mumbai', town: 'Kurla', fixedTA: 280 },
+    { id: 'rt_3', name: 'Kothrud → Deccan → FC Road', hq: 'Pune', town: 'Kothrud', fixedTA: 250 },
+    { id: 'rt_4', name: 'Hadapsar → Magarpatta → Wagholi', hq: 'Pune', town: 'Hadapsar', fixedTA: 320 },
+    { id: 'rt_5', name: 'Panchavati → Old CBS → College Road', hq: 'Nashik', town: 'College Road', fixedTA: 240 },
+    { id: 'rt_6', name: 'Ambad MIDC → Satpur', hq: 'Nashik', town: 'Satpur', fixedTA: 300 },
+  ],
+  reports: [
+    {
+      id: 'rep_1',
+      salespersonId: 'sp_1',
+      salespersonName: 'Raj Sharma',
+      date: '2026-10-28',
+      attendance: 'present',
+      hq: 'Mumbai',
+      routeId: 'rt_1',
+      routeName: 'Andheri → Goregaon → Malad',
+      town: 'Goregaon',
+      totalCalls: 26,
+      productiveCalls: 19,
+      orderValue: 48500,
+      travelAllowance: 350,
+      dailyAllowance: 300,
+      notes: 'Good notebook orders for festive season from standard stores',
+      submittedAt: '2026-10-28T18:30:00Z',
+      updatedAt: '2026-10-28T18:30:00Z',
+    },
+    {
+      id: 'rep_2',
+      salespersonId: 'sp_2',
+      salespersonName: 'Amit Patel',
+      date: '2026-10-28',
+      attendance: 'present',
+      hq: 'Pune',
+      routeId: 'rt_3',
+      routeName: 'Kothrud → Deccan → FC Road',
+      town: 'Kothrud',
+      totalCalls: 22,
+      productiveCalls: 15,
+      orderValue: 36200,
+      travelAllowance: 250,
+      dailyAllowance: 280,
+      notes: 'Delivered sample copies of 200-page spiral notebooks',
+      submittedAt: '2026-10-28T19:00:00Z',
+      updatedAt: '2026-10-28T19:00:00Z',
+    },
+    {
+      id: 'rep_3',
+      salespersonId: 'sp_3',
+      salespersonName: 'Sunil Verma',
+      date: '2026-10-28',
+      attendance: 'leave',
+      hq: 'Nashik',
+      routeName: 'Leave',
+      town: '—',
+      totalCalls: 0,
+      productiveCalls: 0,
+      orderValue: 0,
+      travelAllowance: 0,
+      dailyAllowance: 0,
+      notes: 'Medical leave informed to office',
+      submittedAt: '2026-10-28T09:15:00Z',
+      updatedAt: '2026-10-28T09:15:00Z',
+    },
+    {
+      id: 'rep_4',
+      salespersonId: 'sp_1',
+      salespersonName: 'Raj Sharma',
+      date: '2026-10-29',
+      attendance: 'present',
+      hq: 'Mumbai',
+      routeId: 'rt_2',
+      routeName: 'Dadar → Kurla → Ghatkopar',
+      town: 'Kurla',
+      totalCalls: 24,
+      productiveCalls: 18,
+      orderValue: 42000,
+      travelAllowance: 280,
+      dailyAllowance: 300,
+      notes: 'Wholesalers requested expedited delivery for Samar A4 notebooks',
+      submittedAt: '2026-10-29T12:30:00Z',
+      updatedAt: '2026-10-29T12:30:00Z',
+    },
+    {
+      id: 'rep_5',
+      salespersonId: 'sp_2',
+      salespersonName: 'Amit Patel',
+      date: '2026-10-29',
+      attendance: 'present',
+      hq: 'Pune',
+      routeId: 'rt_4',
+      routeName: 'Hadapsar → Magarpatta → Wagholi',
+      town: 'Hadapsar',
+      totalCalls: 20,
+      productiveCalls: 14,
+      orderValue: 31500,
+      travelAllowance: 320,
+      dailyAllowance: 280,
+      notes: 'Retailers stocking up for school reopenings',
+      submittedAt: '2026-10-29T12:45:00Z',
+      updatedAt: '2026-10-29T12:45:00Z',
+    },
+  ],
+};
+
+function ensureDbFile(): void {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(DB_FILE)) {
+    fs.writeFileSync(DB_FILE, JSON.stringify(INITIAL_DATA, null, 2), 'utf-8');
+  }
+}
+
+export function getDb(): DatabaseSchema {
+  ensureDbFile();
+  try {
+    const raw = fs.readFileSync(DB_FILE, 'utf-8');
+    return JSON.parse(raw) as DatabaseSchema;
+  } catch (error) {
+    console.error('Error reading db.json, returning initial data fallback', error);
+    return INITIAL_DATA;
+  }
+}
+
+export function saveDb(data: DatabaseSchema): void {
+  ensureDbFile();
+  const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
+  fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf-8');
+  fs.renameSync(tempFile, DB_FILE);
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Samar Sales - More Than Best",
+  "short_name": "Samar Sales",
+  "description": "Daily Sales, Route, TA & DA Management for Samar Notebooks",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#2d2482",
+  "theme_color": "#2d2482",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
