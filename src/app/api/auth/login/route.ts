@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const trimmedPin = pin.trim();
     const db = getDb();
 
-    // Check if Admin PIN
+    // 1. Check if Admin PIN
     if (trimmedPin === db.settings.adminPin) {
       return NextResponse.json({
         success: true,
@@ -25,7 +25,28 @@ export async function POST(request: Request) {
       });
     }
 
-    // Check Salespeople PINs
+    // 2. Check Distributor PINs
+    const matchedDistributor = db.distributors?.find(
+      (d) => d.pin === trimmedPin && d.status === 'active'
+    );
+
+    if (matchedDistributor) {
+      return NextResponse.json({
+        success: true,
+        role: 'distributor',
+        user: {
+          id: matchedDistributor.id,
+          name: matchedDistributor.name,
+          contactPerson: matchedDistributor.contactPerson,
+          phone: matchedDistributor.phone,
+          hq: matchedDistributor.hq,
+          address: matchedDistributor.address,
+          role: 'distributor',
+        },
+      });
+    }
+
+    // 3. Check Salespeople PINs
     const salesman = db.salespeople.find(
       (sp) => sp.pin === trimmedPin && sp.status === 'active'
     );
@@ -41,6 +62,7 @@ export async function POST(request: Request) {
           hq: salesman.hq,
           baseSalary: salesman.baseSalary,
           dailyAllowance: salesman.dailyAllowance,
+          assignedRouteIds: salesman.assignedRouteIds || [],
           role: 'salesperson',
         },
       });

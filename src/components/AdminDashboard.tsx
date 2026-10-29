@@ -33,6 +33,7 @@ import {
   Sparkles,
   Palmtree,
   Check,
+  Building2,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -58,6 +59,17 @@ interface RouteItem {
   hq: string;
   town: string;
   fixedTA: number;
+}
+
+interface DistributorItem {
+  id: string;
+  name: string;
+  contactPerson: string;
+  phone: string;
+  pin: string;
+  hq: string;
+  address?: string;
+  status: 'active' | 'inactive';
 }
 
 interface HolidayItem {
@@ -88,7 +100,7 @@ interface DailyReport {
 }
 
 export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'performance' | 'salary' | 'team' | 'routes' | 'holidays' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'performance' | 'salary' | 'team' | 'routes' | 'distributors' | 'holidays' | 'settings'>('overview');
 
   const todayStr = new Date().toISOString().split('T')[0];
   const firstDayOfMonth = new Date().toISOString().slice(0, 7) + '-01';
@@ -97,6 +109,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const [salespeople, setSalespeople] = useState<Salesperson[]>([]);
   const [routes, setRoutes] = useState<RouteItem[]>([]);
+  const [distributors, setDistributors] = useState<DistributorItem[]>([]);
   const [holidays, setHolidays] = useState<HolidayItem[]>([]);
   const [todayReports, setTodayReports] = useState<DailyReport[]>([]);
   const [salaryData, setSalaryData] = useState<any[]>([]);
@@ -107,6 +120,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [editingSalesperson, setEditingSalesperson] = useState<Salesperson | null>(null);
   const [showAddRouteModal, setShowAddRouteModal] = useState(false);
   const [editingRoute, setEditingRoute] = useState<RouteItem | null>(null);
+  const [showAddDistributorModal, setShowAddDistributorModal] = useState(false);
+  const [editingDistributor, setEditingDistributor] = useState<DistributorItem | null>(null);
   const [showAddHolidayModal, setShowAddHolidayModal] = useState(false);
   const [selectedSlip, setSelectedSlip] = useState<any | null>(null);
 
@@ -119,6 +134,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     baseSalary: 15000,
     dailyAllowance: 300,
     assignedRouteIds: [] as string[],
+  });
+
+  // Distributor form state
+  const [distForm, setDistForm] = useState({
+    name: '',
+    contactPerson: '',
+    phone: '',
+    pin: '',
+    hq: 'Mumbai',
+    address: '',
   });
 
   // Route form state
@@ -154,18 +179,20 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const fetchInitialData = async () => {
     setLoading(true);
     try {
-      const [spRes, routesRes, holidaysRes, reportsRes, settingsRes] = await Promise.all([
+      const [spRes, routesRes, holidaysRes, distRes, reportsRes, settingsRes] = await Promise.all([
         fetch('/api/salespeople'),
         fetch('/api/routes'),
         fetch('/api/holidays'),
+        fetch('/api/distributors'),
         fetch(`/api/reports?date=${todayStr}`),
         fetch('/api/settings'),
       ]);
 
-      const [spData, routesData, holidaysData, reportsData, settingsData] = await Promise.all([
+      const [spData, routesData, holidaysData, distData, reportsData, settingsData] = await Promise.all([
         spRes.json(),
         routesRes.json(),
         holidaysRes.json(),
+        distRes.json(),
         reportsRes.json(),
         settingsRes.json(),
       ]);
@@ -173,6 +200,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       if (spData.success) setSalespeople(spData.salespeople);
       if (routesData.success) setRoutes(routesData.routes);
       if (holidaysData.success) setHolidays(holidaysData.holidays);
+      if (distData.success) setDistributors(distData.distributors);
       if (reportsData.success) setTodayReports(reportsData.reports);
       if (settingsData.success && settingsData.settings) {
         setAdminPinInput(settingsData.settings.adminPin);
@@ -297,6 +325,56 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       }
     } catch (err) {
       alert('Error deleting route');
+    }
+  };
+
+  const handleSaveDistributor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingDistributor) {
+        const res = await fetch(`/api/distributors/${editingDistributor.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(distForm),
+        });
+        const data = await res.json();
+        if (data.success) {
+          setShowAddDistributorModal(false);
+          setEditingDistributor(null);
+          fetchInitialData();
+        } else {
+          alert(data.message || 'Error updating distributor');
+        }
+      } else {
+        const res = await fetch('/api/distributors', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(distForm),
+        });
+        const data = await res.json();
+        if (data.success) {
+          setShowAddDistributorModal(false);
+          setDistForm({ name: '', contactPerson: '', phone: '', pin: '', hq: 'Mumbai', address: '' });
+          fetchInitialData();
+        } else {
+          alert(data.message || 'Error adding distributor');
+        }
+      }
+    } catch (err) {
+      alert('Error saving distributor');
+    }
+  };
+
+  const handleDeleteDistributor = async (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to remove distributor "${name}"?`)) return;
+    try {
+      const res = await fetch(`/api/distributors/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        fetchInitialData();
+      }
+    } catch (err) {
+      alert('Error deleting distributor');
     }
   };
 
@@ -465,6 +543,20 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </button>
 
             <button
+              onClick={() => setActiveTab('distributors')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                activeTab === 'distributors'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Building2 className="w-4 h-4" />
+                <span>Distributors ({distributors.length})</span>
+              </div>
+            </button>
+
+            <button
               onClick={() => setActiveTab('holidays')}
               className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                 activeTab === 'holidays'
@@ -526,6 +618,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 {activeTab === 'salary' && 'Salary & Expense Calculation'}
                 {activeTab === 'team' && 'Manage Sales Representatives'}
                 {activeTab === 'routes' && 'Route & Fixed TA Master Table'}
+                {activeTab === 'distributors' && 'Regional Distributor Hubs & Login PINs'}
                 {activeTab === 'holidays' && 'Indian Holiday & Paid Off-Day Calendar'}
                 {activeTab === 'settings' && 'App Settings & Master PIN'}
               </span>
@@ -1143,6 +1236,168 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
         )}
 
+        {/* Tab: Distributors */}
+        {activeTab === 'distributors' && (
+          <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-indigo-600" />
+                  <span>Regional Distributors Directory</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Distributors log in from phone or laptop to view orders and manage dispatch for salesmen in their territory.
+                </p>
+              </div>
+
+              <button
+                onClick={() => {
+                  setEditingDistributor(null);
+                  setDistForm({ name: '', contactPerson: '', phone: '', pin: '', hq: 'Mumbai', address: '' });
+                  setShowAddDistributorModal(true);
+                }}
+                className="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5 transition-all self-start sm:self-auto"
+              >
+                <Plus className="w-4 h-4" />
+                <span>+ Add Distributor</span>
+              </button>
+            </div>
+
+            {/* Territory Breakdown Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {['Mumbai', 'Nagpur', 'Pune', 'Nashik'].map((city) => {
+                const count = distributors.filter((d) => d.hq.toLowerCase() === city.toLowerCase()).length;
+                const spCount = salespeople.filter((s) => s.hq.toLowerCase() === city.toLowerCase()).length;
+                return (
+                  <div key={city} className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{city} Territory</div>
+                    <div className="text-lg font-bold text-slate-900 mt-1">{count} <span className="text-xs font-normal text-slate-500">distributor(s)</span></div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">{spCount} active field salesmen</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Distributors Table */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="py-3.5 px-4">Distributor Agency</th>
+                    <th className="py-3.5 px-4">HQ Territory</th>
+                    <th className="py-3.5 px-4">Contact Person & Phone</th>
+                    <th className="py-3.5 px-4">Login PIN</th>
+                    <th className="py-3.5 px-4">Assigned Salespeople</th>
+                    <th className="py-3.5 px-4">Warehouse Address</th>
+                    <th className="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {distributors.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-8 text-center text-slate-400">
+                        No distributors added yet. Click "+ Add Distributor" to register regional distributors.
+                      </td>
+                    </tr>
+                  ) : (
+                    distributors.map((d) => {
+                      const regionalSalesmen = salespeople.filter(
+                        (s) => s.hq.toLowerCase() === d.hq.toLowerCase()
+                      );
+                      const isMumbai = d.hq.toLowerCase() === 'mumbai';
+                      const isNagpur = d.hq.toLowerCase() === 'nagpur';
+                      const isPune = d.hq.toLowerCase() === 'pune';
+
+                      return (
+                        <tr key={d.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3.5 px-4 font-bold text-slate-900">
+                            <div className="flex items-center gap-2">
+                              <span className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-xs">
+                                {d.name.charAt(0)}
+                              </span>
+                              <span>{d.name}</span>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span
+                              className={`font-semibold px-2.5 py-1 rounded-full border text-[11px] ${
+                                isMumbai
+                                  ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                                  : isNagpur
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                  : isPune
+                                  ? 'bg-teal-50 border-teal-200 text-teal-700'
+                                  : 'bg-sky-50 border-sky-200 text-sky-700'
+                              }`}
+                            >
+                              {d.hq}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="font-semibold text-slate-800">{d.contactPerson || '—'}</div>
+                            <div className="text-[11px] text-slate-500">{d.phone || '—'}</div>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span className="font-mono font-bold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg border border-slate-200">
+                              {d.pin}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            {regionalSalesmen.length > 0 ? (
+                              <div className="flex flex-wrap gap-1">
+                                {regionalSalesmen.map((s) => (
+                                  <span
+                                    key={s.id}
+                                    className="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-medium"
+                                  >
+                                    {s.name}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-slate-400 italic text-[11px]">No salesmen in {d.hq}</span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 text-slate-600 max-w-[180px] truncate" title={d.address}>
+                            {d.address || '—'}
+                          </td>
+                          <td className="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            <button
+                              onClick={() => {
+                                setEditingDistributor(d);
+                                setDistForm({
+                                  name: d.name,
+                                  contactPerson: d.contactPerson || '',
+                                  phone: d.phone || '',
+                                  pin: d.pin,
+                                  hq: d.hq,
+                                  address: d.address || '',
+                                });
+                                setShowAddDistributorModal(true);
+                              }}
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600"
+                              title="Edit Distributor"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteDistributor(d.id, d.name)}
+                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
+                              title="Delete Distributor"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {/* Tab 6: Indian Holiday Calendar */}
         {activeTab === 'holidays' && (
           <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
@@ -1534,6 +1789,118 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold shadow-sm"
                 >
                   {editingRoute ? 'Update' : 'Save'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Add/Edit Distributor */}
+      {showAddDistributorModal && (
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-indigo-600" />
+                <span>{editingDistributor ? 'Edit Distributor Agency' : 'Register New Distributor'}</span>
+              </h3>
+              <button
+                onClick={() => setShowAddDistributorModal(false)}
+                className="p-1 rounded-full text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveDistributor} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Agency / Business Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={distForm.name}
+                  onChange={(e) => setDistForm({ ...distForm, name: e.target.value })}
+                  placeholder="e.g. National Paper Traders"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">HQ Territory City *</label>
+                  <input
+                    type="text"
+                    required
+                    value={distForm.hq}
+                    onChange={(e) => setDistForm({ ...distForm, hq: e.target.value })}
+                    placeholder="e.g. Mumbai, Nagpur, Pune"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none font-semibold"
+                  />
+                  <span className="text-[10px] text-slate-400">Strictly filters orders by city</span>
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">4-Digit Login PIN *</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={distForm.pin}
+                    onChange={(e) => setDistForm({ ...distForm, pin: e.target.value })}
+                    placeholder="e.g. 5555"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold outline-none"
+                  />
+                  <span className="text-[10px] text-slate-400">PIN to access dashboard</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Contact Person</label>
+                  <input
+                    type="text"
+                    value={distForm.contactPerson}
+                    onChange={(e) => setDistForm({ ...distForm, contactPerson: e.target.value })}
+                    placeholder="e.g. Ramesh Shah"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-700 block mb-1">Contact Phone</label>
+                  <input
+                    type="tel"
+                    value={distForm.phone}
+                    onChange={(e) => setDistForm({ ...distForm, phone: e.target.value })}
+                    placeholder="98XXXXXXXX"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Warehouse / Dispatch Address</label>
+                <input
+                  type="text"
+                  value={distForm.address}
+                  onChange={(e) => setDistForm({ ...distForm, address: e.target.value })}
+                  placeholder="e.g. Godown #12, Wholesale Market"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                />
+              </div>
+
+              <div className="pt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddDistributorModal(false)}
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold shadow-sm"
+                >
+                  {editingDistributor ? 'Update Distributor' : 'Save Distributor'}
                 </button>
               </div>
             </form>

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Delete, KeyRound, ShieldAlert, Sparkles, UserCheck, Shield, Lock, ArrowRight } from 'lucide-react';
 
 interface PinLoginProps {
-  onLoginSuccess: (user: any, role: 'admin' | 'salesperson') => void;
+  onLoginSuccess: (user: any, role: 'admin' | 'salesperson' | 'distributor') => void;
 }
 
 export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
@@ -210,73 +210,103 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
       <div className="w-full max-w-sm mx-auto pb-4">
         <div className="flex items-center justify-between mb-2.5 px-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" /> Quick Demo Login
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" /> 1-Tap Demo Logins
           </span>
-          <span className="text-[10px] text-slate-400">Tap to test</span>
+          <span className="text-[10px] text-slate-400">Click to switch</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => quickLogin('1111')}
-            className="p-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
-          >
-            <div>
-              <div className="font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">
-                Raj Sharma
+        <div className="space-y-2 text-xs">
+          {/* Salesmen Section */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => quickLogin('1111')}
+              className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+            >
+              <div>
+                <div className="font-bold text-slate-800 text-[11px] group-hover:text-indigo-600 transition-colors">
+                  Raj Sharma
+                </div>
+                <div className="text-[10px] text-slate-500">Mumbai Rep • 1111</div>
               </div>
-              <div className="text-[10px] text-slate-500">Mumbai • PIN: 1111</div>
-            </div>
-            <span className="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] font-bold">
-              →
-            </span>
-          </button>
+              <span className="w-5 h-5 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] font-bold">
+                →
+              </span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => quickLogin('2222')}
-            className="p-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
-          >
-            <div>
-              <div className="font-bold text-slate-800 group-hover:text-teal-600 transition-colors">
-                Amit Patel
+            <button
+              type="button"
+              onClick={() => quickLogin('4444')}
+              className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+            >
+              <div>
+                <div className="font-bold text-slate-800 text-[11px] group-hover:text-teal-600 transition-colors">
+                  Nitin Deshmukh
+                </div>
+                <div className="text-[10px] text-slate-500">Nagpur Rep • 4444</div>
               </div>
-              <div className="text-[10px] text-slate-500">Pune • PIN: 2222</div>
-            </div>
-            <span className="w-6 h-6 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center text-[10px] font-bold">
-              →
-            </span>
-          </button>
+              <span className="w-5 h-5 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center text-[10px] font-bold">
+                →
+              </span>
+            </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => quickLogin('3333')}
-            className="p-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
-          >
-            <div>
-              <div className="font-bold text-slate-800 group-hover:text-sky-600 transition-colors">
-                Sunil Verma
+          {/* Distributors Section (Territory Isolated) */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => quickLogin('5555')}
+              className="p-2.5 bg-white hover:bg-slate-50 border border-indigo-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+            >
+              <div>
+                <div className="font-bold text-indigo-900 text-[11px] flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                  Mumbai Dist.
+                </div>
+                <div className="text-[10px] text-indigo-600/80">National Paper • 5555</div>
               </div>
-              <div className="text-[10px] text-slate-500">Nashik • PIN: 3333</div>
-            </div>
-            <span className="w-6 h-6 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center text-[10px] font-bold">
-              →
-            </span>
-          </button>
+              <span className="w-5 h-5 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-bold">
+                →
+              </span>
+            </button>
 
+            <button
+              type="button"
+              onClick={() => quickLogin('7777')}
+              className="p-2.5 bg-white hover:bg-slate-50 border border-emerald-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+            >
+              <div>
+                <div className="font-bold text-emerald-900 text-[11px] flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Nagpur Dist.
+                </div>
+                <div className="text-[10px] text-emerald-600/80">Vidarbha Hub • 7777</div>
+              </div>
+              <span className="w-5 h-5 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">
+                →
+              </span>
+            </button>
+          </div>
+
+          {/* Admin */}
           <button
             type="button"
             onClick={() => quickLogin('9999')}
-            className="p-3 bg-white hover:bg-amber-50/50 border border-amber-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+            className="w-full p-2.5 bg-white hover:bg-amber-50/50 border border-amber-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
           >
-            <div>
-              <div className="font-bold text-amber-900 flex items-center gap-1">
-                <Shield className="w-3 h-3 text-amber-600" /> Admin
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs">
+                <Shield className="w-3.5 h-3.5 text-amber-700" />
+              </span>
+              <div>
+                <div className="font-bold text-slate-800 text-[11px]">
+                  Samar HQ Admin Dashboard
+                </div>
+                <div className="text-[10px] text-slate-500">Full Access (All Cities & Calculations) • PIN: 9999</div>
               </div>
-              <div className="text-[10px] text-amber-700/80">Dashboard • PIN: 9999</div>
             </div>
-            <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-[10px] font-bold">
-              →
+            <span className="text-[11px] font-bold text-amber-700 group-hover:translate-x-0.5 transition-transform">
+              Sign In →
             </span>
           </button>
         </div>
