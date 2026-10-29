@@ -22,7 +22,8 @@ import {
   Check,
   ChevronRight,
   Sparkles,
-  Percent,
+  Sun,
+  Palmtree,
 } from 'lucide-react';
 
 interface SalespersonAppProps {
@@ -45,12 +46,19 @@ interface RouteItem {
   fixedTA: number;
 }
 
+interface HolidayItem {
+  id: string;
+  date: string;
+  name: string;
+  type: string;
+}
+
 interface DailyReport {
   id: string;
   salespersonId: string;
   salespersonName: string;
   date: string;
-  attendance: 'present' | 'leave' | 'half_day';
+  attendance: 'present' | 'leave' | 'holiday';
   hq: string;
   routeId?: string;
   routeName: string;
@@ -69,8 +77,12 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
 
   const todayStr = new Date().toISOString().split('T')[0];
   const [date, setDate] = useState(todayStr);
-  const [attendance, setAttendance] = useState<'present' | 'leave' | 'half_day'>('present');
+  const [attendance, setAttendance] = useState<'present' | 'leave' | 'holiday'>('present');
   const [routes, setRoutes] = useState<RouteItem[]>([]);
+  const [holidays, setHolidays] = useState<HolidayItem[]>([]);
+  const [detectedHoliday, setDetectedHoliday] = useState<HolidayItem | null>(null);
+  const [isSunday, setIsSunday] = useState(false);
+
   const [selectedRouteId, setSelectedRouteId] = useState<string>('');
   const [customRouteName, setCustomRouteName] = useState('');
   const [town, setTown] = useState('');
@@ -85,28 +97,70 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
   const [historyReports, setHistoryReports] = useState<DailyReport[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
+  // Load Salesperson-specific routes and holiday calendar on mount
   useEffect(() => {
-    fetchRoutes();
+    fetchSalespersonRoutes();
+    fetchHolidays();
     fetchHistory();
   }, [user.id]);
 
-  const fetchRoutes = async () => {
+  // When date changes, auto-detect Indian holidays or Sundays
+  useEffect(() => {
+    checkDateHoliday(date, holidays);
+  }, [date, holidays]);
+
+  const fetchSalespersonRoutes = async () => {
     try {
-      const res = await fetch('/api/routes');
+      // ONLY loads routes assigned to this salesperson or matching their HQ city!
+      const res = await fetch(`/api/routes?salespersonId=${user.id}`);
       const data = await res.json();
       if (data.success && data.routes) {
         setRoutes(data.routes);
-        const matchingHqRoute = data.routes.find(
-          (r: RouteItem) => r.hq.toLowerCase() === user.hq.toLowerCase()
-        );
-        if (matchingHqRoute) {
-          applyRoute(matchingHqRoute);
-        } else if (data.routes.length > 0) {
+        if (data.routes.length > 0) {
           applyRoute(data.routes[0]);
         }
       }
     } catch (err) {
       console.error('Failed to load routes', err);
+    }
+  };
+
+  const fetchHolidays = async () => {
+    try {
+      const res = await fetch('/api/holidays');
+      const data = await res.json();
+      if (data.success && data.holidays) {
+        setHolidays(data.holidays);
+        checkDateHoliday(date, data.holidays);
+      }
+    } catch (err) {
+      console.error('Failed to load holidays', err);
+    }
+  };
+
+  const checkDateHoliday = (targetDate: string, holidayList: HolidayItem[]) => {
+    const selectedObj = new Date(targetDate + 'T00:00:00');
+    const sundayCheck = selectedObj.getDay() === 0;
+    setIsSunday(sundayCheck);
+
+    const matched = holidayList.find((h) => h.date === targetDate);
+    if (matched) {
+      setDetectedHoliday(matched);
+      setAttendance('holiday');
+    } else if (sundayCheck) {
+      setDetectedHoliday({
+        id: 'sunday_off',
+        date: targetDate,
+        name: 'Sunday (Weekly Off)',
+        type: 'company',
+      });
+      setAttendance('holiday');
+    } else {
+      setDetectedHoliday(null);
+      // Default to present if previously holiday
+      if (attendance === 'holiday') {
+        setAttendance('present');
+      }
     }
   };
 
@@ -144,14 +198,8 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
     }
   };
 
-  const currentDA =
-    attendance === 'present'
-      ? user.dailyAllowance
-      : attendance === 'half_day'
-      ? Math.round(user.dailyAllowance / 2)
-      : 0;
-
-  const currentTA = attendance === 'leave' ? 0 : travelAllowance;
+  const currentDA = attendance === 'present' ? user.dailyAllowance : 0;
+  const currentTA = attendance === 'present' ? travelAllowance : 0;
   const currentTotalDailyEarnings = currentTA + currentDA;
 
   const quickAddValue = (amt: number) => {
@@ -165,13 +213,17 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
     setSaving(true);
 
     try {
-      let finalRouteName = 'Leave';
-      if (attendance !== 'leave') {
+      let finalRouteName = 'Assigned Route';
+      if (attendance === 'holiday') {
+        finalRouteName = detectedHoliday ? detectedHoliday.name : 'Holiday';
+      } else if (attendance === 'leave') {
+        finalRouteName = 'Leave';
+      } else {
         if (selectedRouteId === 'custom') {
           finalRouteName = customRouteName.trim() || 'Custom Route';
         } else {
           const r = routes.find((rt) => rt.id === selectedRouteId);
-          finalRouteName = r ? r.name : 'Standard Route';
+          finalRouteName = r ? r.name : 'Assigned Route';
         }
       }
 
@@ -180,14 +232,14 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
         date,
         attendance,
         hq: user.hq,
-        routeId: selectedRouteId === 'custom' ? undefined : selectedRouteId,
+        routeId: attendance === 'present' && selectedRouteId !== 'custom' ? selectedRouteId : undefined,
         routeName: finalRouteName,
-        town: attendance === 'leave' ? '—' : town,
-        totalCalls: attendance === 'leave' ? 0 : totalCalls,
-        productiveCalls: attendance === 'leave' ? 0 : productiveCalls,
-        orderValue: attendance === 'leave' ? 0 : orderValue,
+        town: attendance === 'present' ? town : '—',
+        totalCalls: attendance === 'present' ? totalCalls : 0,
+        productiveCalls: attendance === 'present' ? productiveCalls : 0,
+        orderValue: attendance === 'present' ? orderValue : 0,
         travelAllowance: currentTA,
-        notes,
+        notes: attendance === 'holiday' ? (notes || detectedHoliday?.name || 'Company Holiday') : notes,
       };
 
       const res = await fetch('/api/reports', {
@@ -231,10 +283,10 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                   {user.name}
                 </span>
                 <span className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md border border-indigo-100">
-                  {user.hq}
+                  {user.hq} Region
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 font-medium">Field Representative</p>
+              <p className="text-[11px] text-slate-400 font-medium">Samar Field Sales</p>
             </div>
           </div>
 
@@ -264,7 +316,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                     Report Date
                   </div>
                   <div className="text-sm font-bold text-slate-800">
-                    {new Date(date).toLocaleDateString('en-IN', {
+                    {new Date(date + 'T00:00:00').toLocaleDateString('en-IN', {
                       weekday: 'short',
                       day: 'numeric',
                       month: 'short',
@@ -282,14 +334,34 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
               />
             </div>
 
-            {/* Attendance Segmented Selector with Pastel Tones */}
+            {/* Indian Calendar Holiday Auto-Banner */}
+            {detectedHoliday && (
+              <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 flex items-start gap-3 shadow-sm animate-fadeIn">
+                <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Palmtree className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-xs font-bold text-sky-900">{detectedHoliday.name}</h4>
+                    <span className="text-[9px] font-bold uppercase px-2 py-0.5 bg-sky-200/60 text-sky-800 rounded-md">
+                      Paid Holiday
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-sky-700 mt-0.5">
+                    No salary deduction for holidays. You can enjoy your day off without logging field calls!
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Attendance Selector: Working vs On Leave vs Holiday (NO half day!) */}
             <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
                 Today's Duty Status
               </label>
 
-              <div className="grid grid-cols-3 gap-2">
-                {/* Present: Pastel Sage */}
+              <div className={`grid ${detectedHoliday ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
+                {/* Working Full Day */}
                 <button
                   type="button"
                   onClick={() => setAttendance('present')}
@@ -300,24 +372,10 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                   }`}
                 >
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                  <span>Full Day</span>
+                  <span>Working Today</span>
                 </button>
 
-                {/* Half Day: Pastel Butter */}
-                <button
-                  type="button"
-                  onClick={() => setAttendance('half_day')}
-                  className={`py-3 px-2 rounded-xl text-xs font-bold transition-all border flex flex-col items-center gap-1 ${
-                    attendance === 'half_day'
-                      ? 'bg-amber-50 text-amber-800 border-amber-300 ring-2 ring-amber-200'
-                      : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'
-                  }`}
-                >
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                  <span>Half Day</span>
-                </button>
-
-                {/* Leave: Pastel Rose */}
+                {/* On Leave */}
                 <button
                   type="button"
                   onClick={() => setAttendance('leave')}
@@ -330,18 +388,46 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
                   <span>On Leave</span>
                 </button>
+
+                {/* Holiday (Shown if holiday is active or detected) */}
+                {detectedHoliday && (
+                  <button
+                    type="button"
+                    onClick={() => setAttendance('holiday')}
+                    className={`py-3 px-2 rounded-xl text-xs font-bold transition-all border flex flex-col items-center gap-1 ${
+                      attendance === 'holiday'
+                        ? 'bg-sky-50 text-sky-800 border-sky-300 ring-2 ring-sky-200'
+                        : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'
+                    }`}
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+                    <span>Holiday / Off</span>
+                  </button>
+                )}
               </div>
             </div>
+
+            {/* Holiday Off Mode */}
+            {attendance === 'holiday' && (
+              <div className="bg-sky-50/70 border border-sky-200 rounded-2xl p-4 text-xs text-sky-800 space-y-2">
+                <p className="font-semibold">
+                  🏖️ Logged as Paid Holiday: <b>{detectedHoliday?.name || 'Company Holiday'}</b>.
+                </p>
+                <p className="text-[11px] text-sky-600">
+                  Full base pay is retained. No travel or daily food allowance claimed on off days.
+                </p>
+              </div>
+            )}
 
             {/* Leave Notice Mode */}
             {attendance === 'leave' && (
               <div className="bg-rose-50/80 border border-rose-200 rounded-2xl p-4 space-y-2">
                 <div className="flex items-center gap-2 text-rose-800 font-bold text-xs">
                   <AlertCircle className="w-4 h-4 text-rose-600" />
-                  <span>Leave Recorded</span>
+                  <span>Personal Leave Entry</span>
                 </div>
                 <p className="text-xs text-rose-700">
-                  Marking absence for today. Pro-rata salary deductions will automatically apply on your monthly payroll.
+                  Marking absence for today. Standard leave deduction will apply on your monthly payroll.
                 </p>
                 <div className="pt-1">
                   <label className="text-[10px] font-bold text-rose-800 uppercase block mb-1">
@@ -351,21 +437,21 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                     type="text"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="e.g. Family medical emergency"
+                    placeholder="e.g. Personal work / Sick leave"
                     className="w-full text-xs p-3 bg-white rounded-xl border border-rose-200 outline-none text-slate-800"
                   />
                 </div>
               </div>
             )}
 
-            {/* Working State Inputs */}
-            {attendance !== 'leave' && (
+            {/* Working State Inputs (Strictly showing routes assigned to this salesperson!) */}
+            {attendance === 'present' && (
               <>
                 {/* Route Selection Card */}
                 <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                      <Compass className="w-3.5 h-3.5 text-indigo-600" /> Today's Assigned Route
+                      <Compass className="w-3.5 h-3.5 text-indigo-600" /> Your Assigned Route ({user.hq})
                     </span>
                     <span className="text-[10px] font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
                       Fixed TA
@@ -377,7 +463,9 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                     onChange={(e) => handleRouteChange(e.target.value)}
                     className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 outline-none focus:border-slate-400"
                   >
-                    <option value="" disabled>-- Select Route --</option>
+                    {routes.length === 0 && (
+                      <option value="" disabled>No routes assigned yet</option>
+                    )}
                     {routes.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.name} (Fixed TA: ₹{r.fixedTA})
@@ -391,7 +479,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                       type="text"
                       value={customRouteName}
                       onChange={(e) => setCustomRouteName(e.target.value)}
-                      placeholder="Specify route (e.g. Borivali to Dahisar)"
+                      placeholder="Specify custom route area"
                       className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none"
                     />
                   )}
@@ -405,7 +493,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                         type="text"
                         value={town}
                         onChange={(e) => setTown(e.target.value)}
-                        placeholder="e.g. Goregaon"
+                        placeholder="e.g. Key Market"
                         className="w-full bg-transparent text-xs font-bold text-slate-800 outline-none mt-0.5"
                       />
                     </div>
@@ -427,7 +515,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                   </div>
                 </div>
 
-                {/* Field Performance: Calls & Conversion */}
+                {/* Calls & Orders */}
                 <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3.5">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
@@ -438,7 +526,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                     </span>
                   </div>
 
-                  {/* Counter: Total Shops Visited */}
+                  {/* Total Shops Visited */}
                   <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
                     <div>
                       <div className="text-xs font-bold text-slate-800">Total Shops Visited</div>
@@ -470,7 +558,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                     </div>
                   </div>
 
-                  {/* Counter: Productive Shops */}
+                  {/* Productive Shops */}
                   <div className="flex items-center justify-between bg-emerald-50/50 p-3 rounded-xl border border-emerald-200">
                     <div>
                       <div className="text-xs font-bold text-emerald-900">Productive Calls</div>
@@ -531,7 +619,6 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                       />
                     </div>
 
-                    {/* Quick Add Chips */}
                     <div className="flex items-center gap-1.5 pt-1">
                       <span className="text-[10px] font-bold text-slate-400 mr-1">Quick:</span>
                       {[5000, 10000, 25000].map((amt) => (
@@ -562,7 +649,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                   </div>
                 </div>
 
-                {/* Solid Daily Allowance Summary Card (Clean Stone/Slate with Pastel Accents) */}
+                {/* Daily Compensation Summary */}
                 <div className="bg-slate-900 text-white rounded-2xl p-4 shadow-sm space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
@@ -692,13 +779,13 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                           className={`w-2 h-2 rounded-full ${
                             report.attendance === 'present'
                               ? 'bg-emerald-500'
-                              : report.attendance === 'half_day'
-                              ? 'bg-amber-500'
+                              : report.attendance === 'holiday'
+                              ? 'bg-sky-500'
                               : 'bg-rose-500'
                           }`}
                         />
                         <span className="text-xs font-bold text-slate-800">
-                          {new Date(report.date).toLocaleDateString('en-IN', {
+                          {new Date(report.date + 'T00:00:00').toLocaleDateString('en-IN', {
                             weekday: 'short',
                             day: 'numeric',
                             month: 'short',
@@ -708,15 +795,15 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                             report.attendance === 'present'
                               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : report.attendance === 'half_day'
-                              ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                              : report.attendance === 'holiday'
+                              ? 'bg-sky-50 text-sky-800 border border-sky-200'
                               : 'bg-rose-50 text-rose-800 border border-rose-200'
                           }`}
                         >
                           {report.attendance === 'present'
                             ? 'Full Day'
-                            : report.attendance === 'half_day'
-                            ? 'Half Day'
+                            : report.attendance === 'holiday'
+                            ? 'Holiday'
                             : 'Leave'}
                         </span>
                       </div>
@@ -726,7 +813,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                       </div>
                     </div>
 
-                    {report.attendance !== 'leave' ? (
+                    {report.attendance === 'present' ? (
                       <div className="space-y-1 text-xs text-slate-600">
                         <div className="flex items-center justify-between text-slate-500">
                           <span className="truncate max-w-[200px]">{report.routeName}</span>
@@ -741,6 +828,10 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                             TA: ₹{report.travelAllowance} • DA: ₹{report.dailyAllowance}
                           </span>
                         </div>
+                      </div>
+                    ) : report.attendance === 'holiday' ? (
+                      <div className="text-xs text-sky-700 bg-sky-50 p-2 rounded-xl border border-sky-100">
+                        🏖️ Paid Holiday: {report.notes || 'Company Holiday'}
                       </div>
                     ) : (
                       <div className="text-xs text-rose-600 bg-rose-50 p-2 rounded-xl border border-rose-100">
@@ -770,7 +861,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
 
             <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5 text-xs">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Compensation Details
+                Compensation & Route Policies
               </span>
 
               <div className="flex justify-between py-1.5 border-b border-slate-100">
@@ -787,10 +878,17 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                 </span>
               </div>
 
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="text-slate-500">Assigned Territory Routes</span>
+                <span className="font-bold text-indigo-700">
+                  {routes.length} Routes ({user.hq})
+                </span>
+              </div>
+
               <div className="flex justify-between py-1.5">
-                <span className="text-slate-500">Travel Allowance (TA)</span>
-                <span className="font-bold text-slate-800">
-                  Fixed Per Assigned Route
+                <span className="text-slate-500">Holidays</span>
+                <span className="font-bold text-sky-700">
+                  Paid (Zero Deduction)
                 </span>
               </div>
             </div>

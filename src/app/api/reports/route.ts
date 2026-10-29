@@ -63,38 +63,42 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'Salesperson not found' }, { status: 404 });
     }
 
-    // Determine DA
-    let da = 0;
-    if (attendance === 'present') {
-      da = salesperson.dailyAllowance;
-    } else if (attendance === 'half_day') {
-      da = Math.round(salesperson.dailyAllowance / 2);
-    } else {
-      // leave
-      da = 0;
-    }
+    const isWorking = attendance === 'present';
+    const isHoliday = attendance === 'holiday';
+
+    // Determine DA (0 on leave and holiday, full on working)
+    const da = isWorking ? salesperson.dailyAllowance : 0;
 
     // Determine TA
-    let ta = Number(travelAllowance) || 0;
-    if (routeId) {
-      const matchedRoute = db.routes.find((r) => r.id === routeId);
-      if (matchedRoute) {
-        ta = matchedRoute.fixedTA;
+    let ta = 0;
+    if (isWorking) {
+      ta = Number(travelAllowance) || 0;
+      if (routeId) {
+        const matchedRoute = db.routes.find((r) => r.id === routeId);
+        if (matchedRoute) {
+          ta = matchedRoute.fixedTA;
+        }
       }
     }
-    if (attendance === 'leave') {
-      ta = 0;
-    }
 
-    const tCalls = attendance === 'leave' ? 0 : Number(totalCalls) || 0;
-    const pCalls = attendance === 'leave' ? 0 : Math.min(Number(productiveCalls) || 0, tCalls);
-    const oValue = attendance === 'leave' ? 0 : Number(orderValue) || 0;
+    const tCalls = isWorking ? Number(totalCalls) || 0 : 0;
+    const pCalls = isWorking ? Math.min(Number(productiveCalls) || 0, tCalls) : 0;
+    const oValue = isWorking ? Number(orderValue) || 0 : 0;
 
     const existingIndex = db.reports.findIndex(
       (r) => r.salespersonId === salespersonId && r.date === date
     );
 
     const now = new Date().toISOString();
+
+    let displayRoute = 'Standard Route';
+    if (isHoliday) {
+      displayRoute = 'Holiday';
+    } else if (!isWorking) {
+      displayRoute = 'Leave';
+    } else {
+      displayRoute = routeName || 'Assigned Route';
+    }
 
     let savedReport: DailyReport;
 
@@ -103,9 +107,9 @@ export async function POST(request: Request) {
         ...db.reports[existingIndex],
         attendance: attendance || 'present',
         hq: hq || salesperson.hq,
-        routeId: routeId || undefined,
-        routeName: attendance === 'leave' ? 'Leave' : (routeName || 'Custom Route'),
-        town: attendance === 'leave' ? '—' : (town || '—'),
+        routeId: isWorking && routeId ? routeId : undefined,
+        routeName: displayRoute,
+        town: isWorking ? (town || '—') : '—',
         totalCalls: tCalls,
         productiveCalls: pCalls,
         orderValue: oValue,
@@ -123,9 +127,9 @@ export async function POST(request: Request) {
         date,
         attendance: attendance || 'present',
         hq: hq || salesperson.hq,
-        routeId: routeId || undefined,
-        routeName: attendance === 'leave' ? 'Leave' : (routeName || 'Custom Route'),
-        town: attendance === 'leave' ? '—' : (town || '—'),
+        routeId: isWorking && routeId ? routeId : undefined,
+        routeName: displayRoute,
+        town: isWorking ? (town || '—') : '—',
         totalCalls: tCalls,
         productiveCalls: pCalls,
         orderValue: oValue,

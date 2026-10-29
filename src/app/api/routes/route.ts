@@ -1,9 +1,29 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb, RouteItem } from '@/lib/db';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const salespersonId = searchParams.get('salespersonId');
+  const hq = searchParams.get('hq');
+
   const db = getDb();
-  return NextResponse.json({ success: true, routes: db.routes });
+  let routes = [...db.routes];
+
+  if (salespersonId) {
+    const salesman = db.salespeople.find((s) => s.id === salespersonId);
+    if (salesman) {
+      if (salesman.assignedRouteIds && salesman.assignedRouteIds.length > 0) {
+        routes = routes.filter((r) => salesman.assignedRouteIds?.includes(r.id));
+      } else {
+        // Fallback to routes matching their HQ
+        routes = routes.filter((r) => r.hq.toLowerCase() === salesman.hq.toLowerCase());
+      }
+    }
+  } else if (hq) {
+    routes = routes.filter((r) => r.hq.toLowerCase() === hq.toLowerCase());
+  }
+
+  return NextResponse.json({ success: true, routes });
 }
 
 export async function POST(request: Request) {

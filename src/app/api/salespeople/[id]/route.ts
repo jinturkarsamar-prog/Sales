@@ -15,7 +15,6 @@ export async function PUT(
       return NextResponse.json({ success: false, message: 'Salesperson not found' }, { status: 404 });
     }
 
-    // Check duplicate PIN if changed
     if (body.pin && body.pin !== db.salespeople[index].pin) {
       const pinConflict = db.salespeople.find((s) => s.id !== id && s.pin === body.pin.trim());
       if (pinConflict) {
@@ -32,6 +31,7 @@ export async function PUT(
       baseSalary: body.baseSalary !== undefined ? Number(body.baseSalary) : db.salespeople[index].baseSalary,
       dailyAllowance: body.dailyAllowance !== undefined ? Number(body.dailyAllowance) : db.salespeople[index].dailyAllowance,
       status: body.status || db.salespeople[index].status,
+      assignedRouteIds: body.assignedRouteIds !== undefined ? body.assignedRouteIds : db.salespeople[index].assignedRouteIds,
     };
 
     saveDb(db);
@@ -55,7 +55,6 @@ export async function DELETE(
       return NextResponse.json({ success: false, message: 'Salesperson not found' }, { status: 404 });
     }
 
-    // Remove from array or mark inactive
     const removed = db.salespeople.splice(index, 1);
     saveDb(db);
 

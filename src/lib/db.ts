@@ -11,6 +11,7 @@ export interface Salesperson {
   dailyAllowance: number;
   status: 'active' | 'inactive';
   joinedDate: string;
+  assignedRouteIds?: string[];
 }
 
 export interface RouteItem {
@@ -21,12 +22,20 @@ export interface RouteItem {
   fixedTA: number;
 }
 
+export interface HolidayItem {
+  id: string;
+  date: string; // YYYY-MM-DD
+  name: string;
+  type: 'national' | 'regional' | 'company';
+  isAutoMapped?: boolean;
+}
+
 export interface DailyReport {
   id: string;
   salespersonId: string;
   salespersonName: string;
   date: string; // YYYY-MM-DD
-  attendance: 'present' | 'leave' | 'half_day';
+  attendance: 'present' | 'leave' | 'holiday';
   hq: string;
   routeId?: string;
   routeName: string;
@@ -53,11 +62,31 @@ export interface DatabaseSchema {
   settings: AppSettings;
   salespeople: Salesperson[];
   routes: RouteItem[];
+  holidays: HolidayItem[];
   reports: DailyReport[];
 }
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
+
+// Standard Indian National & Maharashtra Gazetted Holidays for 2026
+export const DEFAULT_INDIAN_HOLIDAYS: HolidayItem[] = [
+  { id: 'hol_1', date: '2026-01-26', name: 'Republic Day', type: 'national', isAutoMapped: true },
+  { id: 'hol_2', date: '2026-02-18', name: 'Maha Shivratri', type: 'regional', isAutoMapped: true },
+  { id: 'hol_3', date: '2026-03-04', name: 'Holi (Dhulivandan)', type: 'national', isAutoMapped: true },
+  { id: 'hol_4', date: '2026-03-20', name: 'Gudi Padwa (Marathi New Year)', type: 'regional', isAutoMapped: true },
+  { id: 'hol_5', date: '2026-03-21', name: 'Eid-ul-Fitr', type: 'national', isAutoMapped: true },
+  { id: 'hol_6', date: '2026-04-14', name: 'Dr. B.R. Ambedkar Jayanti', type: 'national', isAutoMapped: true },
+  { id: 'hol_7', date: '2026-05-01', name: 'Maharashtra Day / May Day', type: 'regional', isAutoMapped: true },
+  { id: 'hol_8', date: '2026-08-15', name: 'Independence Day', type: 'national', isAutoMapped: true },
+  { id: 'hol_9', date: '2026-09-15', name: 'Ganesh Chaturthi', type: 'regional', isAutoMapped: true },
+  { id: 'hol_10', date: '2026-10-02', name: 'Mahatma Gandhi Jayanti', type: 'national', isAutoMapped: true },
+  { id: 'hol_11', date: '2026-10-20', name: 'Dussehra (Vijayadashami)', type: 'national', isAutoMapped: true },
+  { id: 'hol_12', date: '2026-11-08', name: 'Diwali (Laxmi Pujan)', type: 'national', isAutoMapped: true },
+  { id: 'hol_13', date: '2026-11-10', name: 'Diwali (Balipratipada / Bhaubeej)', type: 'regional', isAutoMapped: true },
+  { id: 'hol_14', date: '2026-11-24', name: 'Guru Nanak Jayanti', type: 'national', isAutoMapped: true },
+  { id: 'hol_15', date: '2026-12-25', name: 'Christmas Day', type: 'national', isAutoMapped: true },
+];
 
 const INITIAL_DATA: DatabaseSchema = {
   settings: {
@@ -78,6 +107,7 @@ const INITIAL_DATA: DatabaseSchema = {
       dailyAllowance: 300,
       status: 'active',
       joinedDate: '2026-01-10',
+      assignedRouteIds: ['rt_1', 'rt_2'],
     },
     {
       id: 'sp_2',
@@ -89,6 +119,7 @@ const INITIAL_DATA: DatabaseSchema = {
       dailyAllowance: 280,
       status: 'active',
       joinedDate: '2026-02-15',
+      assignedRouteIds: ['rt_3', 'rt_4'],
     },
     {
       id: 'sp_3',
@@ -100,6 +131,19 @@ const INITIAL_DATA: DatabaseSchema = {
       dailyAllowance: 250,
       status: 'active',
       joinedDate: '2026-03-01',
+      assignedRouteIds: ['rt_5', 'rt_6'],
+    },
+    {
+      id: 'sp_4',
+      name: 'Nitin Deshmukh',
+      phone: '9823344556',
+      pin: '4444',
+      hq: 'Nagpur',
+      baseSalary: 15500,
+      dailyAllowance: 280,
+      status: 'active',
+      joinedDate: '2026-04-01',
+      assignedRouteIds: ['rt_7', 'rt_8'],
     },
   ],
   routes: [
@@ -109,7 +153,10 @@ const INITIAL_DATA: DatabaseSchema = {
     { id: 'rt_4', name: 'Hadapsar → Magarpatta → Wagholi', hq: 'Pune', town: 'Hadapsar', fixedTA: 320 },
     { id: 'rt_5', name: 'Panchavati → Old CBS → College Road', hq: 'Nashik', town: 'College Road', fixedTA: 240 },
     { id: 'rt_6', name: 'Ambad MIDC → Satpur', hq: 'Nashik', town: 'Satpur', fixedTA: 300 },
+    { id: 'rt_7', name: 'Sitabuldi → Dharampeth → Sadar', hq: 'Nagpur', town: 'Sitabuldi', fixedTA: 260 },
+    { id: 'rt_8', name: 'Itwari Wholesale Market → Gandhibagh', hq: 'Nagpur', town: 'Itwari', fixedTA: 290 },
   ],
+  holidays: DEFAULT_INDIAN_HOLIDAYS,
   reports: [
     {
       id: 'rep_1',
@@ -221,7 +268,43 @@ export function getDb(): DatabaseSchema {
   ensureDbFile();
   try {
     const raw = fs.readFileSync(DB_FILE, 'utf-8');
-    return JSON.parse(raw) as DatabaseSchema;
+    const parsed = JSON.parse(raw) as DatabaseSchema;
+
+    // Self-migration for new features:
+    let modified = false;
+
+    // 1. Ensure holidays collection exists
+    if (!parsed.holidays || parsed.holidays.length === 0) {
+      parsed.holidays = DEFAULT_INDIAN_HOLIDAYS;
+      modified = true;
+    }
+
+    // 2. Ensure routes include Nagpur if missing
+    if (!parsed.routes.some((r) => r.hq.toLowerCase() === 'nagpur')) {
+      parsed.routes.push(
+        { id: 'rt_7', name: 'Sitabuldi → Dharampeth → Sadar', hq: 'Nagpur', town: 'Sitabuldi', fixedTA: 260 },
+        { id: 'rt_8', name: 'Itwari Wholesale Market → Gandhibagh', hq: 'Nagpur', town: 'Itwari', fixedTA: 290 }
+      );
+      modified = true;
+    }
+
+    // 3. Ensure salespeople have assignedRouteIds
+    parsed.salespeople.forEach((sp) => {
+      if (!sp.assignedRouteIds || sp.assignedRouteIds.length === 0) {
+        // Auto-assign routes matching their HQ
+        const matching = parsed.routes
+          .filter((r) => r.hq.toLowerCase() === sp.hq.toLowerCase())
+          .map((r) => r.id);
+        sp.assignedRouteIds = matching;
+        modified = true;
+      }
+    });
+
+    if (modified) {
+      saveDb(parsed);
+    }
+
+    return parsed;
   } catch (error) {
     console.error('Error reading db.json, returning initial data fallback', error);
     return INITIAL_DATA;

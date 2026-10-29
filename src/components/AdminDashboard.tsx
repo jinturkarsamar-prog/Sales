@@ -31,6 +31,8 @@ import {
   Briefcase,
   ChevronRight,
   Sparkles,
+  Palmtree,
+  Check,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -47,6 +49,7 @@ interface Salesperson {
   dailyAllowance: number;
   status: 'active' | 'inactive';
   joinedDate: string;
+  assignedRouteIds?: string[];
 }
 
 interface RouteItem {
@@ -57,12 +60,20 @@ interface RouteItem {
   fixedTA: number;
 }
 
+interface HolidayItem {
+  id: string;
+  date: string;
+  name: string;
+  type: string;
+  isAutoMapped?: boolean;
+}
+
 interface DailyReport {
   id: string;
   salespersonId: string;
   salespersonName: string;
   date: string;
-  attendance: 'present' | 'leave' | 'half_day';
+  attendance: 'present' | 'leave' | 'holiday';
   hq: string;
   routeId?: string;
   routeName: string;
@@ -77,7 +88,7 @@ interface DailyReport {
 }
 
 export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'performance' | 'salary' | 'team' | 'routes' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'performance' | 'salary' | 'team' | 'routes' | 'holidays' | 'settings'>('overview');
 
   const todayStr = new Date().toISOString().split('T')[0];
   const firstDayOfMonth = new Date().toISOString().slice(0, 7) + '-01';
@@ -86,6 +97,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const [salespeople, setSalespeople] = useState<Salesperson[]>([]);
   const [routes, setRoutes] = useState<RouteItem[]>([]);
+  const [holidays, setHolidays] = useState<HolidayItem[]>([]);
   const [todayReports, setTodayReports] = useState<DailyReport[]>([]);
   const [salaryData, setSalaryData] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -95,9 +107,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [editingSalesperson, setEditingSalesperson] = useState<Salesperson | null>(null);
   const [showAddRouteModal, setShowAddRouteModal] = useState(false);
   const [editingRoute, setEditingRoute] = useState<RouteItem | null>(null);
+  const [showAddHolidayModal, setShowAddHolidayModal] = useState(false);
   const [selectedSlip, setSelectedSlip] = useState<any | null>(null);
 
-  // Form states
+  // Salesperson form state with route assignment
   const [spForm, setSpForm] = useState({
     name: '',
     phone: '',
@@ -105,8 +118,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     hq: 'Mumbai',
     baseSalary: 15000,
     dailyAllowance: 300,
+    assignedRouteIds: [] as string[],
   });
 
+  // Route form state
   const [routeForm, setRouteForm] = useState({
     name: '',
     hq: 'Mumbai',
@@ -114,6 +129,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     fixedTA: 300,
   });
 
+  // Holiday form state
+  const [holidayForm, setHolidayForm] = useState({
+    date: todayStr,
+    name: '',
+    type: 'company' as 'national' | 'regional' | 'company',
+  });
+
+  // Settings
   const [adminPinInput, setAdminPinInput] = useState('9999');
   const [workingDaysInput, setWorkingDaysInput] = useState(26);
   const [settingsSuccess, setSettingsSuccess] = useState(false);
@@ -131,22 +154,25 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const fetchInitialData = async () => {
     setLoading(true);
     try {
-      const [spRes, routesRes, reportsRes, settingsRes] = await Promise.all([
+      const [spRes, routesRes, holidaysRes, reportsRes, settingsRes] = await Promise.all([
         fetch('/api/salespeople'),
         fetch('/api/routes'),
+        fetch('/api/holidays'),
         fetch(`/api/reports?date=${todayStr}`),
         fetch('/api/settings'),
       ]);
 
-      const [spData, routesData, reportsData, settingsData] = await Promise.all([
+      const [spData, routesData, holidaysData, reportsData, settingsData] = await Promise.all([
         spRes.json(),
         routesRes.json(),
+        holidaysRes.json(),
         reportsRes.json(),
         settingsRes.json(),
       ]);
 
       if (spData.success) setSalespeople(spData.salespeople);
       if (routesData.success) setRoutes(routesData.routes);
+      if (holidaysData.success) setHolidays(holidaysData.holidays);
       if (reportsData.success) setTodayReports(reportsData.reports);
       if (settingsData.success && settingsData.settings) {
         setAdminPinInput(settingsData.settings.adminPin);
@@ -200,7 +226,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         const data = await res.json();
         if (data.success) {
           setShowAddSalespersonModal(false);
-          setSpForm({ name: '', phone: '', pin: '', hq: 'Mumbai', baseSalary: 15000, dailyAllowance: 300 });
+          setSpForm({ name: '', phone: '', pin: '', hq: 'Mumbai', baseSalary: 15000, dailyAllowance: 300, assignedRouteIds: [] });
           fetchInitialData();
         } else {
           alert(data.message || 'Error adding salesperson');
@@ -274,6 +300,40 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   };
 
+  const handleSaveHoliday = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/holidays', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(holidayForm),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setShowAddHolidayModal(false);
+        setHolidayForm({ date: todayStr, name: '', type: 'company' });
+        fetchInitialData();
+      } else {
+        alert(data.message || 'Error saving holiday');
+      }
+    } catch (err) {
+      alert('Error saving holiday');
+    }
+  };
+
+  const handleDeleteHoliday = async (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to remove the holiday "${name}"?`)) return;
+    try {
+      const res = await fetch(`/api/holidays/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        fetchInitialData();
+      }
+    } catch (err) {
+      alert('Error deleting holiday');
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -295,16 +355,28 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   };
 
+  const toggleRouteAssignment = (routeId: string) => {
+    setSpForm((prev) => {
+      const current = prev.assignedRouteIds || [];
+      if (current.includes(routeId)) {
+        return { ...prev, assignedRouteIds: current.filter((id) => id !== routeId) };
+      } else {
+        return { ...prev, assignedRouteIds: [...current, routeId] };
+      }
+    });
+  };
+
   const todayTotalOrders = todayReports.reduce((s, r) => s + (r.orderValue || 0), 0);
   const todayTotalCalls = todayReports.reduce((s, r) => s + (r.totalCalls || 0), 0);
   const todayTotalProductive = todayReports.reduce((s, r) => s + (r.productiveCalls || 0), 0);
   const presentCount = todayReports.filter((r) => r.attendance === 'present').length;
   const leaveCount = todayReports.filter((r) => r.attendance === 'leave').length;
+  const holidayCount = todayReports.filter((r) => r.attendance === 'holiday').length;
   const todayConversion = todayTotalCalls > 0 ? Math.round((todayTotalProductive / todayTotalCalls) * 100) : 0;
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col md:flex-row text-slate-800">
-      {/* Solid Slate Sidebar with Depth */}
+      {/* Solid Slate Sidebar with Real Depth */}
       <aside className="w-full md:w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col justify-between border-r border-slate-800 shadow-lg z-20">
         <div>
           {/* Brand Header */}
@@ -393,6 +465,20 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </button>
 
             <button
+              onClick={() => setActiveTab('holidays')}
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                activeTab === 'holidays'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Palmtree className="w-4 h-4" />
+                <span>Holiday Calendar ({holidays.length})</span>
+              </div>
+            </button>
+
+            <button
               onClick={() => setActiveTab('settings')}
               className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
                 activeTab === 'settings'
@@ -408,7 +494,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </nav>
         </div>
 
-        {/* User bar */}
         <div className="p-3 border-t border-slate-800">
           <div className="bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/60 flex items-center justify-between">
             <div>
@@ -441,6 +526,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 {activeTab === 'salary' && 'Salary & Expense Calculation'}
                 {activeTab === 'team' && 'Manage Sales Representatives'}
                 {activeTab === 'routes' && 'Route & Fixed TA Master Table'}
+                {activeTab === 'holidays' && 'Indian Holiday & Paid Off-Day Calendar'}
                 {activeTab === 'settings' && 'App Settings & Master PIN'}
               </span>
             </div>
@@ -467,7 +553,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
             {/* KPI Solid Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Today's Orders: Pastel Sage Accent */}
               <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
                   Today's Orders
@@ -480,7 +565,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </div>
               </div>
 
-              {/* Shops Visited: Pastel Slate Accent */}
               <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
                   Shops Visited
@@ -489,11 +573,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   {todayTotalCalls}
                 </div>
                 <div className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 inline-block mt-2">
-                  Total visits made
+                  Total calls made today
                 </div>
               </div>
 
-              {/* Conversion Rate: Pastel Butter Accent */}
               <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
                   Conversion Rate
@@ -506,7 +589,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </div>
               </div>
 
-              {/* Field Attendance: Pastel Indigo Accent */}
               <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
                   Active Salesmen
@@ -515,7 +597,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   {presentCount} <span className="text-sm font-normal text-slate-400">/ {salespeople.length}</span>
                 </div>
                 <div className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200 inline-block mt-2">
-                  {leaveCount} on leave today
+                  {leaveCount} leave • {holidayCount} holiday
                 </div>
               </div>
             </div>
@@ -541,7 +623,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         <div>
                           <div className="font-bold text-slate-900 text-sm">{sp.name}</div>
                           <span className="text-[10px] font-semibold text-slate-500">
-                            HQ: {sp.hq}
+                            HQ: {sp.hq} • {sp.assignedRouteIds?.length || 0} Routes Assigned
                           </span>
                         </div>
 
@@ -550,12 +632,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                             className={`text-[10px] font-bold px-2.5 py-1 rounded-md ${
                               rep.attendance === 'present'
                                 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                : rep.attendance === 'half_day'
-                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                : rep.attendance === 'holiday'
+                                ? 'bg-sky-50 text-sky-800 border border-sky-200'
                                 : 'bg-rose-50 text-rose-800 border border-rose-200'
                             }`}
                           >
-                            {rep.attendance === 'present' ? '🟢 Present' : rep.attendance === 'half_day' ? '🟡 Half Day' : '🔴 On Leave'}
+                            {rep.attendance === 'present' ? '🟢 Present' : rep.attendance === 'holiday' ? '🏖️ Holiday' : '🔴 On Leave'}
                           </span>
                         ) : (
                           <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
@@ -565,7 +647,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       </div>
 
                       {rep ? (
-                        rep.attendance !== 'leave' ? (
+                        rep.attendance === 'present' ? (
                           <div className="bg-slate-50 rounded-xl p-3 space-y-1.5 text-xs border border-slate-100">
                             <div className="flex justify-between text-slate-600">
                               <span className="text-slate-400">Route:</span>
@@ -591,6 +673,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                               <span>TA: ₹{rep.travelAllowance}</span>
                               <span>DA: ₹{rep.dailyAllowance}</span>
                             </div>
+                          </div>
+                        ) : rep.attendance === 'holiday' ? (
+                          <div className="bg-sky-50 border border-sky-100 rounded-xl p-3 text-xs text-sky-800">
+                            <b>Paid Holiday:</b> {rep.notes || 'Company Holiday'}
                           </div>
                         ) : (
                           <div className="bg-rose-50 border border-rose-100 rounded-xl p-3 text-xs text-rose-800">
@@ -674,12 +760,13 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       <th className="py-3.5 px-4">Salesperson</th>
                       <th className="py-3.5 px-4">HQ</th>
                       <th className="py-3.5 px-4">Days Worked</th>
-                      <th className="py-3.5 px-4">Leave</th>
+                      <th className="py-3.5 px-4">Holidays</th>
+                      <th className="py-3.5 px-4">Unpaid Leave</th>
                       <th className="py-3.5 px-4">Calls</th>
                       <th className="py-3.5 px-4">Conversion</th>
                       <th className="py-3.5 px-4">Total Orders (₹)</th>
-                      <th className="py-3.5 px-4">Total Cost (Pay+TA+DA)</th>
-                      <th className="py-3.5 px-4">Value Multiplier (ROI)</th>
+                      <th className="py-3.5 px-4">Total Cost</th>
+                      <th className="py-3.5 px-4">ROI Multiplier</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -691,6 +778,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         <td className="py-3.5 px-4 text-slate-600 font-medium">{item.salesperson.hq}</td>
                         <td className="py-3.5 px-4 font-semibold text-emerald-700">
                           {item.attendance.workingDaysCount} days
+                        </td>
+                        <td className="py-3.5 px-4 font-semibold text-sky-700">
+                          {item.attendance.holidayDays} days
                         </td>
                         <td className="py-3.5 px-4 font-semibold text-rose-600">
                           {item.attendance.leaveDays} days
@@ -753,7 +843,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               </div>
 
               <div className="text-slate-500 font-medium">
-                Formula: <span className="font-bold text-slate-700">(Base − Leave Deduction) + Total TA + Total DA</span>
+                Rule: <span className="font-bold text-slate-700">Holidays are paid (₹0 deduction). Only unpaid leaves are deducted.</span>
               </div>
             </div>
 
@@ -770,9 +860,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         <h4 className="font-bold text-base text-slate-900">{item.salesperson.name}</h4>
                         <span className="text-xs text-slate-400">HQ: {item.salesperson.hq}</span>
                       </div>
-                      <span className="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-md">
-                        {item.attendance.workingDaysCount} Days Worked
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
+                          {item.attendance.workingDaysCount} Days Worked
+                        </span>
+                        {item.attendance.holidayDays > 0 && (
+                          <span className="text-xs font-semibold bg-sky-50 text-sky-800 px-2 py-0.5 rounded-md border border-sky-200">
+                            {item.attendance.holidayDays} Holidays
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="space-y-2.5 text-xs">
@@ -784,7 +881,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       </div>
 
                       <div className="flex justify-between text-rose-600">
-                        <span>Less: Leave ({item.attendance.leaveDays} days):</span>
+                        <span>Less: Unpaid Leaves ({item.attendance.leaveDays} days):</span>
                         <span className="font-bold tabular-nums">
                           - ₹{item.salary.leaveDeduction.toLocaleString('en-IN')}
                         </span>
@@ -841,23 +938,23 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
         )}
 
-        {/* Tab 4: Team */}
+        {/* Tab 4: Team with Route Selection */}
         {activeTab === 'team' && (
           <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Sales Representatives
+                  Sales Representatives & Territory Route Assignments
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Manage field representatives, PIN codes, base salaries, and DA rates
+                  Assign specific territory routes to each salesperson so they only see relevant towns
                 </p>
               </div>
 
               <button
                 onClick={() => {
                   setEditingSalesperson(null);
-                  setSpForm({ name: '', phone: '', pin: '', hq: 'Mumbai', baseSalary: 15000, dailyAllowance: 300 });
+                  setSpForm({ name: '', phone: '', pin: '', hq: 'Mumbai', baseSalary: 15000, dailyAllowance: 300, assignedRouteIds: [] });
                   setShowAddSalespersonModal(true);
                 }}
                 className="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5 transition-all"
@@ -868,73 +965,99 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {salespeople.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-sm">{sp.name}</h4>
-                      <span className="text-[10px] font-semibold text-slate-500">
-                        HQ: {sp.hq}
+              {salespeople.map((sp) => {
+                const assignedRoutes = routes.filter((r) => sp.assignedRouteIds?.includes(r.id));
+
+                return (
+                  <div
+                    key={sp.id}
+                    className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h4 className="font-bold text-slate-900 text-sm">{sp.name}</h4>
+                        <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+                          HQ: {sp.hq}
+                        </span>
+                      </div>
+
+                      <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">
+                        Active
                       </span>
                     </div>
 
-                    <span className="text-[10px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">
-                      Active
-                    </span>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Phone:</span>
-                      <span className="font-medium text-slate-800">{sp.phone || '—'}</span>
+                    <div className="space-y-1.5 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Phone:</span>
+                        <span className="font-medium text-slate-800">{sp.phone || '—'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Login PIN:</span>
+                        <span className="font-mono font-bold text-slate-900 bg-white px-1.5 rounded border border-slate-200">
+                          {sp.pin}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Monthly Base:</span>
+                        <span className="font-bold text-slate-900">₹{sp.baseSalary.toLocaleString('en-IN')}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Daily DA:</span>
+                        <span className="font-bold text-slate-900">₹{sp.dailyAllowance} / day</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">PIN:</span>
-                      <span className="font-mono font-bold text-slate-900 bg-white px-1.5 rounded border border-slate-200">
-                        {sp.pin}
+
+                    {/* Assigned Routes List */}
+                    <div className="space-y-1 pt-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                        Assigned Routes ({assignedRoutes.length}):
                       </span>
+                      <div className="space-y-1">
+                        {assignedRoutes.length > 0 ? (
+                          assignedRoutes.map((r) => (
+                            <div key={r.id} className="text-[11px] bg-slate-50 p-1.5 rounded-lg border border-slate-200 flex justify-between">
+                              <span className="truncate max-w-[160px] text-slate-700">{r.name}</span>
+                              <span className="font-bold text-amber-900">TA: ₹{r.fixedTA}</span>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-[10px] text-slate-400 italic">
+                            All routes matching {sp.hq} HQ
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Monthly Base:</span>
-                      <span className="font-bold text-slate-900">₹{sp.baseSalary.toLocaleString('en-IN')}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Daily DA:</span>
-                      <span className="font-bold text-slate-900">₹{sp.dailyAllowance} / day</span>
+
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                      <button
+                        onClick={() => {
+                          setEditingSalesperson(sp);
+                          setSpForm({
+                            name: sp.name,
+                            phone: sp.phone,
+                            pin: sp.pin,
+                            hq: sp.hq,
+                            baseSalary: sp.baseSalary,
+                            dailyAllowance: sp.dailyAllowance,
+                            assignedRouteIds: sp.assignedRouteIds || [],
+                          });
+                          setShowAddSalespersonModal(true);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1"
+                      >
+                        <Edit2 className="w-3 h-3" /> Edit Routes / Profile
+                      </button>
+
+                      <button
+                        onClick={() => handleDeleteSalesperson(sp.id, sp.name)}
+                        className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" /> Remove
+                      </button>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
-                    <button
-                      onClick={() => {
-                        setEditingSalesperson(sp);
-                        setSpForm({
-                          name: sp.name,
-                          phone: sp.phone,
-                          pin: sp.pin,
-                          hq: sp.hq,
-                          baseSalary: sp.baseSalary,
-                          dailyAllowance: sp.dailyAllowance,
-                        });
-                        setShowAddSalespersonModal(true);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1"
-                    >
-                      <Edit2 className="w-3 h-3" /> Edit
-                    </button>
-
-                    <button
-                      onClick={() => handleDeleteSalesperson(sp.id, sp.name)}
-                      className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3 h-3" /> Remove
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -948,7 +1071,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   Master Route & Fixed TA Directory
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Define assigned routes and their fixed travel allowances
+                  Define territory routes across Mumbai, Pune, Nashik, Nagpur with fixed travel allowances
                 </p>
               </div>
 
@@ -971,7 +1094,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   <tr>
                     <th className="py-3.5 px-4">Route Name</th>
                     <th className="py-3.5 px-4">HQ City</th>
-                    <th className="py-3.5 px-4">Town / Market</th>
+                    <th className="py-3.5 px-4">Town / Key Market</th>
                     <th className="py-3.5 px-4">Fixed TA Amount (₹)</th>
                     <th className="py-3.5 px-4 text-right">Actions</th>
                   </tr>
@@ -980,7 +1103,11 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   {routes.map((r) => (
                     <tr key={r.id} className="hover:bg-slate-50">
                       <td className="py-3.5 px-4 font-bold text-slate-900">{r.name}</td>
-                      <td className="py-3.5 px-4 text-slate-600">{r.hq}</td>
+                      <td className="py-3.5 px-4">
+                        <span className="font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">
+                          {r.hq}
+                        </span>
+                      </td>
                       <td className="py-3.5 px-4 text-slate-600">{r.town}</td>
                       <td className="py-3.5 px-4 font-bold text-amber-900 tabular-nums">
                         ₹{r.fixedTA}
@@ -1016,7 +1143,96 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
         )}
 
-        {/* Tab 6: Settings */}
+        {/* Tab 6: Indian Holiday Calendar */}
+        {activeTab === 'holidays' && (
+          <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Indian Public & Company Holiday Calendar
+                </h3>
+                <p className="text-xs text-slate-400">
+                  Auto-mapped national and festival holidays. On these days, salespeople have paid time off with ₹0 leave deduction.
+                </p>
+              </div>
+
+              <button
+                onClick={() => {
+                  setHolidayForm({ date: todayStr, name: '', type: 'company' });
+                  setShowAddHolidayModal(true);
+                }}
+                className="py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-1.5 transition-all"
+              >
+                <Plus className="w-4 h-4" />
+                <span>+ Add Company Holiday</span>
+              </button>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="py-3.5 px-4">Date</th>
+                    <th className="py-3.5 px-4">Day</th>
+                    <th className="py-3.5 px-4">Holiday Name</th>
+                    <th className="py-3.5 px-4">Category</th>
+                    <th className="py-3.5 px-4">Salary Impact</th>
+                    <th className="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {holidays.map((h) => {
+                    const d = new Date(h.date + 'T00:00:00');
+                    const dayName = d.toLocaleDateString('en-IN', { weekday: 'long' });
+
+                    return (
+                      <tr key={h.id} className="hover:bg-slate-50">
+                        <td className="py-3.5 px-4 font-bold text-slate-900 font-mono">
+                          {h.date}
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-600">
+                          {dayName}
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-slate-800">
+                          {h.name}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                              h.type === 'national'
+                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                : h.type === 'regional'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            }`}
+                          >
+                            {h.type === 'national' ? 'National' : h.type === 'regional' ? 'Regional / Festival' : 'Company Holiday'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className="text-[10px] font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+                            Paid (₹0 Deduction)
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button
+                            onClick={() => handleDeleteHoliday(h.id, h.name)}
+                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"
+                            title="Remove Holiday"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 7: Settings */}
         {activeTab === 'settings' && (
           <div className="p-6 md:p-8 space-y-6 max-w-lg mx-auto w-full">
             <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
@@ -1082,13 +1298,13 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         )}
       </div>
 
-      {/* Modal: Add/Edit Salesperson */}
+      {/* Modal: Add/Edit Salesperson with Route Assignment */}
       {showAddSalespersonModal && (
         <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-base text-slate-900">
-                {editingSalesperson ? 'Edit Representative' : 'Add New Salesperson'}
+                {editingSalesperson ? 'Edit Representative & Routes' : 'Add New Salesperson'}
               </h3>
               <button
                 onClick={() => setShowAddSalespersonModal(false)}
@@ -1098,7 +1314,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               </button>
             </div>
 
-            <form onSubmit={handleSaveSalesperson} className="space-y-3 text-xs">
+            <form onSubmit={handleSaveSalesperson} className="space-y-3.5 text-xs">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Full Name *</label>
                 <input
@@ -1143,7 +1359,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   required
                   value={spForm.hq}
                   onChange={(e) => setSpForm({ ...spForm, hq: e.target.value })}
-                  placeholder="e.g. Mumbai, Pune"
+                  placeholder="e.g. Mumbai, Pune, Nagpur"
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
                 />
               </div>
@@ -1168,6 +1384,55 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     onChange={(e) => setSpForm({ ...spForm, dailyAllowance: Number(e.target.value) })}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none"
                   />
+                </div>
+              </div>
+
+              {/* Route Assignment Selector */}
+              <div className="space-y-1.5 pt-2 border-t border-slate-200">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-700 block">
+                    Assigned Territory Routes for this Person:
+                  </label>
+                  <span className="text-[10px] text-slate-400">
+                    Checked routes appear on their phone
+                  </span>
+                </div>
+
+                <div className="max-h-40 overflow-y-auto space-y-1.5 p-2 bg-slate-50 rounded-xl border border-slate-200">
+                  {routes.map((r) => {
+                    const isChecked = spForm.assignedRouteIds?.includes(r.id);
+                    const isMatchingHq = r.hq.toLowerCase() === spForm.hq.toLowerCase();
+
+                    return (
+                      <label
+                        key={r.id}
+                        onClick={() => toggleRouteAssignment(r.id)}
+                        className={`flex items-center justify-between p-2 rounded-lg cursor-pointer border text-xs transition-all ${
+                          isChecked
+                            ? 'bg-indigo-50 border-indigo-200 text-indigo-900 font-bold'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => {}} // handled by label onClick
+                            className="w-4 h-4 rounded text-indigo-600"
+                          />
+                          <div>
+                            <div>{r.name}</div>
+                            <div className="text-[10px] text-slate-400 font-normal">
+                              {r.hq} • {r.town}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="font-bold text-amber-900 text-[11px]">
+                          ₹{r.fixedTA}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1215,29 +1480,31 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   required
                   value={routeForm.name}
                   onChange={(e) => setRouteForm({ ...routeForm, name: e.target.value })}
-                  placeholder="e.g. Borivali → Kandivali → Malad"
+                  placeholder="e.g. Sitabuldi → Dharampeth → Sadar"
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">HQ City</label>
+                  <label className="font-bold text-slate-700 block mb-1">HQ City *</label>
                   <input
                     type="text"
+                    required
                     value={routeForm.hq}
                     onChange={(e) => setRouteForm({ ...routeForm, hq: e.target.value })}
-                    placeholder="e.g. Mumbai"
+                    placeholder="e.g. Nagpur, Mumbai"
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Town / Market</label>
+                  <label className="font-bold text-slate-700 block mb-1">Town / Market *</label>
                   <input
                     type="text"
+                    required
                     value={routeForm.town}
                     onChange={(e) => setRouteForm({ ...routeForm, town: e.target.value })}
-                    placeholder="e.g. Malad"
+                    placeholder="e.g. Sitabuldi"
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
                   />
                 </div>
@@ -1274,7 +1541,81 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         </div>
       )}
 
-      {/* Modal: Official Pay Slip (PDF / Print Ready) */}
+      {/* Modal: Add Holiday */}
+      {showAddHolidayModal && (
+        <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="font-bold text-base text-slate-900 flex items-center gap-2">
+                <Palmtree className="w-4 h-4 text-sky-600" />
+                <span>Add Paid Company Holiday</span>
+              </h3>
+              <button
+                onClick={() => setShowAddHolidayModal(false)}
+                className="p-1 rounded-full text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveHoliday} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Holiday Date *</label>
+                <input
+                  type="date"
+                  required
+                  value={holidayForm.date}
+                  onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Holiday Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={holidayForm.name}
+                  onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })}
+                  placeholder="e.g. Factory Maintenance Day / Regional Festival"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Category</label>
+                <select
+                  value={holidayForm.type}
+                  onChange={(e) => setHolidayForm({ ...holidayForm, type: e.target.value as any })}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
+                >
+                  <option value="company">Company Specific Holiday</option>
+                  <option value="regional">Regional Festival</option>
+                  <option value="national">National Holiday</option>
+                </select>
+              </div>
+
+              <div className="pt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddHolidayModal(false)}
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl text-slate-700 font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold shadow-sm"
+                >
+                  Add to Calendar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Official Pay Slip */}
       {selectedSlip && (
         <div className="fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto border border-slate-200">
@@ -1325,16 +1666,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   {selectedSlip.attendance.workingDaysCount}
                 </div>
               </div>
-              <div className="bg-rose-50 p-2.5 rounded-xl border border-rose-200">
-                <span className="text-[10px] text-rose-700 font-semibold">Leave Days</span>
-                <div className="font-bold text-rose-900 mt-0.5 tabular-nums">
-                  {selectedSlip.attendance.leaveDays}
+              <div className="bg-sky-50 p-2.5 rounded-xl border border-sky-200">
+                <span className="text-[10px] text-sky-800 font-semibold">Paid Holidays</span>
+                <div className="font-bold text-sky-900 mt-0.5 tabular-nums">
+                  {selectedSlip.attendance.holidayDays || 0}
                 </div>
               </div>
-              <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
-                <span className="text-[10px] text-emerald-700 font-semibold">Orders Booked</span>
-                <div className="font-bold text-emerald-900 mt-0.5 tabular-nums">
-                  ₹{selectedSlip.metrics.totalOrderValue.toLocaleString('en-IN')}
+              <div className="bg-rose-50 p-2.5 rounded-xl border border-rose-200">
+                <span className="text-[10px] text-rose-700 font-semibold">Unpaid Leave</span>
+                <div className="font-bold text-rose-900 mt-0.5 tabular-nums">
+                  {selectedSlip.attendance.leaveDays}
                 </div>
               </div>
             </div>
@@ -1351,7 +1692,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   <span className="font-bold tabular-nums">₹{selectedSlip.salary.baseSalary.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="px-4 py-2 flex justify-between text-rose-600">
-                  <span>Less: Leave Deductions ({selectedSlip.attendance.leaveDays} days)</span>
+                  <span>Less: Unpaid Leave Deductions ({selectedSlip.attendance.leaveDays} days)</span>
                   <span className="font-bold tabular-nums">- ₹{selectedSlip.salary.leaveDeduction.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="px-4 py-2 flex justify-between bg-slate-50 font-bold text-slate-800">
@@ -1373,7 +1714,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               </div>
             </div>
 
-            {/* Print button */}
             <div className="pt-2">
               <button
                 onClick={() => window.print()}

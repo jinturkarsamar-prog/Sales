@@ -15,6 +15,11 @@ export async function GET(request: Request) {
     salespeople = salespeople.filter((s) => s.id === salespersonId);
   }
 
+  // Find all auto-mapped and company holidays in the period
+  const holidaysInPeriod = db.holidays.filter(
+    (h) => h.date >= fromDate && h.date <= toDate
+  );
+
   const results = salespeople.map((sp) => {
     // Find all reports in date range
     const personReports = db.reports.filter(
@@ -23,7 +28,7 @@ export async function GET(request: Request) {
 
     let presentDays = 0;
     let leaveDays = 0;
-    let halfDays = 0;
+    let holidayDays = 0;
     let totalCalls = 0;
     let productiveCalls = 0;
     let totalOrderValue = 0;
@@ -35,8 +40,8 @@ export async function GET(request: Request) {
         presentDays += 1;
       } else if (r.attendance === 'leave') {
         leaveDays += 1;
-      } else if (r.attendance === 'half_day') {
-        halfDays += 1;
+      } else if (r.attendance === 'holiday') {
+        holidayDays += 1;
       }
 
       totalCalls += r.totalCalls || 0;
@@ -46,18 +51,17 @@ export async function GET(request: Request) {
       totalDA += r.dailyAllowance || 0;
     });
 
-    const effectiveLeaveDays = leaveDays + halfDays * 0.5;
+    // Effective leave is only unpaid leave (holidays have ZERO deduction)
     const perDaySalary = sp.baseSalary / workingDaysPerMonth;
-    const leaveDeduction = Math.round(perDaySalary * effectiveLeaveDays);
+    const leaveDeduction = Math.round(perDaySalary * leaveDays);
     const netBaseSalary = Math.max(0, sp.baseSalary - leaveDeduction);
     const netPayable = Math.round(netBaseSalary + totalTA + totalDA);
 
     const productivityRate =
       totalCalls > 0 ? Math.round((productiveCalls / totalCalls) * 100) : 0;
 
-    const workingDaysCount = presentDays + halfDays * 0.5;
     const avgDailyOrderValue =
-      workingDaysCount > 0 ? Math.round(totalOrderValue / workingDaysCount) : 0;
+      presentDays > 0 ? Math.round(totalOrderValue / presentDays) : 0;
 
     const costToValueRatio =
       netPayable > 0 ? Number((totalOrderValue / netPayable).toFixed(1)) : 0;
@@ -69,9 +73,9 @@ export async function GET(request: Request) {
         totalLoggedDays: personReports.length,
         presentDays,
         leaveDays,
-        halfDays,
-        effectiveLeaveDays,
-        workingDaysCount,
+        holidayDays,
+        holidaysInPeriodCount: holidaysInPeriod.length,
+        workingDaysCount: presentDays,
       },
       metrics: {
         totalCalls,
@@ -98,6 +102,7 @@ export async function GET(request: Request) {
     success: true,
     currency: db.settings.currency,
     period: { fromDate, toDate },
+    holidaysInPeriod,
     results,
   });
 }

@@ -9,7 +9,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { name, phone, pin, hq, baseSalary, dailyAllowance } = body;
+    const { name, phone, pin, hq, baseSalary, dailyAllowance, assignedRouteIds } = body;
 
     if (!name || !pin || !hq) {
       return NextResponse.json(
@@ -29,16 +29,27 @@ export async function POST(request: Request) {
       );
     }
 
+    const trimmedHq = hq.trim();
+
+    // Default routes to HQ matching routes if not specified
+    let routesToAssign = Array.isArray(assignedRouteIds) ? assignedRouteIds : [];
+    if (routesToAssign.length === 0) {
+      routesToAssign = db.routes
+        .filter((r) => r.hq.toLowerCase() === trimmedHq.toLowerCase())
+        .map((r) => r.id);
+    }
+
     const newPerson: Salesperson = {
       id: `sp_${Date.now()}`,
       name: name.trim(),
       phone: phone?.trim() || '',
       pin: pin.trim(),
-      hq: hq.trim(),
+      hq: trimmedHq,
       baseSalary: Number(baseSalary) || 15000,
       dailyAllowance: Number(dailyAllowance) || 300,
       status: 'active',
       joinedDate: new Date().toISOString().split('T')[0],
+      assignedRouteIds: routesToAssign,
     };
 
     db.salespeople.push(newPerson);
