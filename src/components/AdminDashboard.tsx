@@ -37,6 +37,7 @@ import {
   Unlock,
   Lock,
 } from 'lucide-react';
+import { authFetch } from '@/lib/clientAuth';
 
 interface AdminDashboardProps {
   onLogout: () => void;
@@ -190,17 +191,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const fetchInitialData = async () => {
     setLoading(true);
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('samar_token') || '' : '';
-      const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-
       const [spRes, routesRes, holidaysRes, distRes, reportsRes, settingsRes, blockedRes] = await Promise.all([
-        fetch('/api/salespeople'),
-        fetch('/api/routes'),
-        fetch('/api/holidays'),
-        fetch('/api/distributors'),
-        fetch(`/api/reports?date=${todayStr}`),
-        fetch('/api/settings', { headers: authHeaders }),
-        fetch('/api/security/blocked-ips', { headers: authHeaders }),
+        authFetch('/api/salespeople'),
+        authFetch('/api/routes'),
+        authFetch('/api/holidays'),
+        authFetch('/api/distributors'),
+        authFetch(`/api/reports?date=${todayStr}`),
+        authFetch('/api/settings'),
+        authFetch('/api/security/blocked-ips'),
       ]);
 
       const [spData, routesData, holidaysData, distData, reportsData, settingsData, blockedData] = await Promise.all([
@@ -233,7 +231,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const fetchSalaryAndPerformance = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/salary?fromDate=${fromDate}&toDate=${toDate}`);
+      const res = await authFetch(`/api/salary?fromDate=${fromDate}&toDate=${toDate}`);
       const data = await res.json();
       if (data.success) {
         setSalaryData(data.results || []);
@@ -249,7 +247,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     e.preventDefault();
     try {
       if (editingSalesperson) {
-        const res = await fetch(`/api/salespeople/${editingSalesperson.id}`, {
+        const res = await authFetch(`/api/salespeople/${editingSalesperson.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(spForm),
@@ -263,7 +261,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           alert(data.message || 'Error updating salesperson');
         }
       } else {
-        const res = await fetch('/api/salespeople', {
+        const res = await authFetch('/api/salespeople', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(spForm),
@@ -285,7 +283,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const handleDeleteSalesperson = async (id: string, name: string) => {
     if (!confirm(`Are you sure you want to remove ${name}?`)) return;
     try {
-      const res = await fetch(`/api/salespeople/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/salespeople/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
         fetchInitialData();
@@ -299,7 +297,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     e.preventDefault();
     try {
       if (editingRoute) {
-        const res = await fetch(`/api/routes/${editingRoute.id}`, {
+        const res = await authFetch(`/api/routes/${editingRoute.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(routeForm),
@@ -313,7 +311,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           alert(data.message);
         }
       } else {
-        const res = await fetch('/api/routes', {
+        const res = await authFetch('/api/routes', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(routeForm),
@@ -335,7 +333,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const handleDeleteRoute = async (id: string) => {
     if (!confirm('Are you sure you want to delete this route?')) return;
     try {
-      const res = await fetch(`/api/routes/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/routes/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
         fetchInitialData();
@@ -349,7 +347,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     e.preventDefault();
     try {
       if (editingDistributor) {
-        const res = await fetch(`/api/distributors/${editingDistributor.id}`, {
+        const res = await authFetch(`/api/distributors/${editingDistributor.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(distForm),
@@ -363,7 +361,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           alert(data.message || 'Error updating distributor');
         }
       } else {
-        const res = await fetch('/api/distributors', {
+        const res = await authFetch('/api/distributors', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(distForm),
@@ -385,7 +383,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const handleDeleteDistributor = async (id: string, name: string) => {
     if (!confirm(`Are you sure you want to remove distributor "${name}"?`)) return;
     try {
-      const res = await fetch(`/api/distributors/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/distributors/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
         fetchInitialData();
@@ -398,7 +396,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const handleSaveHoliday = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/holidays', {
+      const res = await authFetch('/api/holidays', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(holidayForm),
@@ -419,7 +417,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const handleDeleteHoliday = async (id: string, name: string) => {
     if (!confirm(`Are you sure you want to remove the holiday "${name}"?`)) return;
     try {
-      const res = await fetch(`/api/holidays/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/holidays/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
         fetchInitialData();
@@ -432,12 +430,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('samar_token') || '' : '';
-      const res = await fetch('/api/settings', {
+      const res = await authFetch('/api/settings', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({
           adminPin: adminPinInput,
@@ -457,12 +453,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const handleUnlockIp = async (ipToUnlock: string) => {
     if (!confirm(`Are you sure you want to unlock IP address ${ipToUnlock}? This device will be allowed to log in again.`)) return;
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('samar_token') || '' : '';
-      const res = await fetch('/api/security/blocked-ips', {
+      const res = await authFetch('/api/security/blocked-ips', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ action: 'unlock', ip: ipToUnlock }),
       });
@@ -482,12 +476,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     e.preventDefault();
     if (!manualIpInput.trim()) return;
     try {
-      const token = typeof window !== 'undefined' ? localStorage.getItem('samar_token') || '' : '';
-      const res = await fetch('/api/security/blocked-ips', {
+      const res = await authFetch('/api/security/blocked-ips', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ action: 'block', ip: manualIpInput.trim() }),
       });

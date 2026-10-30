@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb, RouteItem } from '@/lib/db';
+import { getAuthSession, unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -28,6 +29,10 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const session = getAuthSession(request);
+    if (!session) return unauthorizedResponse();
+    if (session.role !== 'admin') return forbiddenResponse('Admin privileges required to create routes');
+
     const body = await request.json();
     const { name, hq, town, fixedTA } = body;
 

@@ -1,11 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
+import { getAuthSession, unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 
 export async function PUT(
   request: Request,
   { params }: { params: { id: string } }
 ) {
   try {
+    const session = getAuthSession(request);
+    if (!session) return unauthorizedResponse();
+    if (session.role !== 'admin') return forbiddenResponse('Admin privileges required to edit routes');
+
     const { id } = params;
     const body = await request.json();
     const db = getDb();
@@ -36,6 +41,10 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const session = getAuthSession(request);
+    if (!session) return unauthorizedResponse();
+    if (session.role !== 'admin') return forbiddenResponse('Admin privileges required to delete routes');
+
     const { id } = params;
     const db = getDb();
 

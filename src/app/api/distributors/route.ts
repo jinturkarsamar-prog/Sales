@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb, Distributor } from '@/lib/db';
 import { isValid6DigitPin, sanitizeText } from '@/lib/security';
+import { getAuthSession, unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 
 export async function GET(request: Request) {
+  const session = getAuthSession(request);
+  if (!session) {
+    return unauthorizedResponse('Unauthorized: Authentication required to view distributors.');
+  }
+
   const { searchParams } = new URL(request.url);
   const hq = searchParams.get('hq');
 
@@ -13,11 +19,23 @@ export async function GET(request: Request) {
     distributors = distributors.filter((d) => d.hq.toLowerCase() === hq.toLowerCase());
   }
 
-  return NextResponse.json({ success: true, distributors });
+  // Admin gets full distributor details including PINs
+  if (session.role === 'admin') {
+    return NextResponse.json({ success: true, distributors });
+  }
+
+  // Non-admins (Distributors and Salespeople) have PINs stripped for security
+  const safeDistributors = distributors.map(({ pin: _pin, ...safeD }) => safeD);
+  return NextResponse.json({ success: true, distributors: safeDistributors });
 }
 
 export async function POST(request: Request) {
   try {
+    const session = getAuthSession(request);
+    if (!session || session.role !== 'admin') {
+      return forbiddenResponse('Unauthorized: Admin privileges required to add new distributors.');
+    }
+
     const body = await request.json();
     const { name, contactPerson, phone, pin, hq, address } = body;
 

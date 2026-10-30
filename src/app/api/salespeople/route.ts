@@ -1,14 +1,41 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb, Salesperson } from '@/lib/db';
 import { isValid6DigitPin, sanitizeText } from '@/lib/security';
+import { getAuthSession, unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const session = getAuthSession(request);
+  if (!session) {
+    return unauthorizedResponse('Unauthorized: Authentication session required to view sales team.');
+  }
+
   const db = getDb();
-  return NextResponse.json({ success: true, salespeople: db.salespeople });
+
+  // Admin gets full salesperson details including PINs for management
+  if (session.role === 'admin') {
+    return NextResponse.json({ success: true, salespeople: db.salespeople });
+  }
+
+  // Distributors only see salespeople in their own territory, and PINs are stripped
+  if (session.role === 'distributor') {
+    const territorySalesmen = db.salespeople
+      .filter((s) => s.hq.toLowerCase() === (session.hq || '').toLowerCase())
+      .map(({ pin: _pin, ...safeSp }) => safeSp);
+    return NextResponse.json({ success: true, salespeople: territorySalesmen });
+  }
+
+  // Salespeople can view team without PINs
+  const safeSalespeople = db.salespeople.map(({ pin: _pin, ...safeSp }) => safeSp);
+  return NextResponse.json({ success: true, salespeople: safeSalespeople });
 }
 
 export async function POST(request: Request) {
   try {
+    const session = getAuthSession(request);
+    if (!session || session.role !== 'admin') {
+      return forbiddenResponse('Unauthorized: Admin privileges required to add new salespeople.');
+    }
+
     const body = await request.json();
     const { name, phone, pin, hq, baseSalary, dailyAllowance, assignedRouteIds } = body;
 

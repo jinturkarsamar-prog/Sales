@@ -24,6 +24,7 @@ import {
   Sparkles,
   Palmtree,
 } from 'lucide-react';
+import { authFetch } from '@/lib/clientAuth';
 
 interface SalespersonAppProps {
   user: {
@@ -107,7 +108,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
 
   const fetchSalespersonRoutes = async () => {
     try {
-      const res = await fetch(`/api/routes?salespersonId=${user.id}`);
+      const res = await authFetch(`/api/routes?salespersonId=${user.id}`);
       const data = await res.json();
       if (data.success && data.routes) {
         setRoutes(data.routes);
@@ -122,7 +123,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
 
   const fetchHolidays = async () => {
     try {
-      const res = await fetch('/api/holidays');
+      const res = await authFetch('/api/holidays');
       const data = await res.json();
       if (data.success && data.holidays) {
         setHolidays(data.holidays);
@@ -160,7 +161,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
   const fetchHistory = async () => {
     setLoadingHistory(true);
     try {
-      const res = await fetch(`/api/reports?salespersonId=${user.id}`);
+      const res = await authFetch(`/api/reports?salespersonId=${user.id}`);
       const data = await res.json();
       if (data.success) {
         setHistoryReports(data.reports || []);
@@ -254,7 +255,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
         notes: attendance === 'holiday' ? (notes || detectedHoliday?.name || 'Weekly Off') : notes,
       };
 
-      const res = await fetch('/api/reports', {
+      const res = await authFetch('/api/reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

@@ -1,12 +1,18 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb } from '@/lib/db';
 import { isValid6DigitPin, sanitizeText } from '@/lib/security';
+import { getAuthSession, forbiddenResponse } from '@/lib/apiAuth';
 
 export async function PUT(
   request: Request,
   { params }: { params: { id: string } }
 ) {
   try {
+    const session = getAuthSession(request);
+    if (!session || session.role !== 'admin') {
+      return forbiddenResponse('Unauthorized: Admin privileges required to update distributor.');
+    }
+
     const { id } = params;
     const body = await request.json();
     const db = getDb();
@@ -54,6 +60,11 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    const session = getAuthSession(request);
+    if (!session || session.role !== 'admin') {
+      return forbiddenResponse('Unauthorized: Admin privileges required to delete distributor.');
+    }
+
     const { id } = params;
     const db = getDb();
 

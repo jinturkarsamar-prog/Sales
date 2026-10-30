@@ -28,6 +28,7 @@ import {
   Truck,
   Building2,
 } from 'lucide-react';
+import { authFetch } from '@/lib/clientAuth';
 
 interface DistributorDashboardProps {
   distributor: {
@@ -94,8 +95,8 @@ export default function DistributorDashboard({ distributor, onLogout }: Distribu
     setLoading(true);
     try {
       const [spRes, todayReportsRes] = await Promise.all([
-        fetch('/api/salespeople'),
-        fetch(`/api/reports?date=${todayStr}`),
+        authFetch('/api/salespeople'),
+        authFetch(`/api/reports?date=${todayStr}`),
       ]);
 
       const [spData, todayData] = await Promise.all([
@@ -128,7 +129,7 @@ export default function DistributorDashboard({ distributor, onLogout }: Distribu
   const fetchPeriodReports = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/reports?fromDate=${fromDate}&toDate=${toDate}`);
+      const res = await authFetch(`/api/reports?fromDate=${fromDate}&toDate=${toDate}`);
       const data = await res.json();
       if (data.success) {
         // Strict Territory Filter for the date range

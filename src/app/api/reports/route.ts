@@ -1,8 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb, DailyReport } from '@/lib/db';
 import { sanitizeText } from '@/lib/security';
+import { getAuthSession, unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 
 export async function GET(request: Request) {
+  const session = getAuthSession(request);
+  if (!session) {
+    return unauthorizedResponse('Unauthorized: Authentication required to view field activity.');
+  }
+
   const { searchParams } = new URL(request.url);
   const salespersonId = searchParams.get('salespersonId');
   const fromDate = searchParams.get('fromDate');
@@ -12,7 +18,12 @@ export async function GET(request: Request) {
   const db = getDb();
   let reports = [...db.reports];
 
-  if (salespersonId) {
+  // Role-based territory / user isolation
+  if (session.role === 'salesperson') {
+    reports = reports.filter((r) => r.salespersonId === session.id);
+  } else if (session.role === 'distributor') {
+    reports = reports.filter((r) => r.hq.toLowerCase() === (session.hq || '').toLowerCase());
+  } else if (salespersonId) {
     reports = reports.filter((r) => r.salespersonId === salespersonId);
   }
 
@@ -35,6 +46,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const session = getAuthSession(request);
+    if (!session) {
+      return unauthorizedResponse('Unauthorized: Authentication required to submit field reports.');
+    }
+
     const body = await request.json();
     const {
       salespersonId,
@@ -56,6 +72,11 @@ export async function POST(request: Request) {
         { success: false, message: 'Salesperson ID and Date are required' },
         { status: 400 }
       );
+    }
+
+    // Salespeople can only submit reports under their own ID
+    if (session.role === 'salesperson' && session.id !== salespersonId) {
+      return forbiddenResponse('You are not authorized to submit reports for another salesperson.');
     }
 
     const db = getDb();

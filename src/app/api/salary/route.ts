@@ -1,9 +1,21 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { getAuthSession, unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 
 export async function GET(request: Request) {
+  // 1. Strict Authentication Check
+  const session = getAuthSession(request);
+  if (!session) {
+    return unauthorizedResponse('Unauthorized access: Authentication required to view salary calculations.');
+  }
+
+  // 2. Role-Based Access Control
+  if (session.role === 'distributor') {
+    return forbiddenResponse('Distributors are not authorized to view employee salary information.');
+  }
+
   const { searchParams } = new URL(request.url);
-  const salespersonId = searchParams.get('salespersonId');
+  const requestedSpId = searchParams.get('salespersonId');
   const fromDate = searchParams.get('fromDate') || '2026-10-01';
   const toDate = searchParams.get('toDate') || '2026-10-31';
 
@@ -11,8 +23,13 @@ export async function GET(request: Request) {
   const workingDaysPerMonth = db.settings.workingDaysPerMonth || 26;
 
   let salespeople = [...db.salespeople];
-  if (salespersonId) {
-    salespeople = salespeople.filter((s) => s.id === salespersonId);
+
+  // If logged in as Salesperson, they can strictly ONLY view their own salary
+  if (session.role === 'salesperson') {
+    salespeople = salespeople.filter((s) => s.id === session.id);
+  } else if (requestedSpId) {
+    // Admin filtering by specific salesperson
+    salespeople = salespeople.filter((s) => s.id === requestedSpId);
   }
 
   // Find all auto-mapped and company holidays in the period
@@ -66,8 +83,21 @@ export async function GET(request: Request) {
     const costToValueRatio =
       netPayable > 0 ? Number((totalOrderValue / netPayable).toFixed(1)) : 0;
 
+    // SECURITY: Strictly strip the PIN code from the returned salesperson object
+    const safeSalesperson = {
+      id: sp.id,
+      name: sp.name,
+      phone: sp.phone,
+      hq: sp.hq,
+      baseSalary: sp.baseSalary,
+      dailyAllowance: sp.dailyAllowance,
+      status: sp.status,
+      joinedDate: sp.joinedDate,
+      assignedRouteIds: sp.assignedRouteIds || [],
+    };
+
     return {
-      salesperson: sp,
+      salesperson: safeSalesperson,
       period: { fromDate, toDate },
       attendance: {
         totalLoggedDays: personReports.length,
