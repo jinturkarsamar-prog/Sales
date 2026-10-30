@@ -1,17 +1,32 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Delete, KeyRound, ShieldAlert, Sparkles, UserCheck, Shield, Lock, ArrowRight } from 'lucide-react';
 
 interface PinLoginProps {
-  onLoginSuccess: (user: any, role: 'admin' | 'salesperson' | 'distributor') => void;
+  onLoginSuccess: (user: any, role: 'admin' | 'salesperson' | 'distributor', token?: string) => void;
 }
 
 export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
   const [pin, setPin] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+
+  useEffect(() => {
+    if (lockoutSeconds <= 0) return;
+    const interval = setInterval(() => {
+      setLockoutSeconds((prev) => {
+        if (prev <= 1) {
+          setError('');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [lockoutSeconds]);
 
   const keypadMap: { [key: string]: string } = {
     '1': '',
@@ -27,6 +42,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
   };
 
   const handleKeyPress = (digit: string) => {
+    if (lockoutSeconds > 0) return;
     if (pin.length < 6 && !loading) {
       const nextPin = pin + digit;
       setPin(nextPin);
@@ -38,18 +54,19 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
   };
 
   const handleBackspace = () => {
-    if (loading) return;
+    if (loading || lockoutSeconds > 0) return;
     setPin(pin.slice(0, -1));
     setError('');
   };
 
   const handleClear = () => {
-    if (loading) return;
+    if (loading || lockoutSeconds > 0) return;
     setPin('');
     setError('');
   };
 
   const attemptLogin = async (pinToTry: string) => {
+    if (lockoutSeconds > 0) return;
     setLoading(true);
     setError('');
     try {
@@ -60,9 +77,14 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
       });
       const data = await res.json();
       if (data.success) {
-        onLoginSuccess(data.user, data.role);
+        onLoginSuccess(data.user, data.role, data.token);
       } else {
-        setError(data.message || 'Incorrect PIN code');
+        if (data.locked && data.retryAfterSeconds) {
+          setLockoutSeconds(data.retryAfterSeconds);
+          setError(`Security Lockout: Too many failed attempts. Try again in ${data.retryAfterSeconds}s`);
+        } else {
+          setError(data.message || 'Incorrect PIN code');
+        }
         setPin('');
       }
     } catch (err) {
@@ -74,6 +96,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
   };
 
   const quickLogin = (presetPin: string) => {
+    if (lockoutSeconds > 0) return;
     setPin(presetPin);
     attemptLogin(presetPin);
   };
@@ -132,13 +155,21 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
             })}
           </div>
 
-          {/* Error Message */}
-          {error && (
+          {/* Error / Lockout Banner */}
+          {lockoutSeconds > 0 ? (
+            <div className="mb-4 py-2.5 px-3 bg-rose-50 border border-rose-300 rounded-2xl flex items-center gap-2.5 text-rose-800 text-xs font-semibold animate-pulse">
+              <Lock className="w-4 h-4 text-rose-600 flex-shrink-0" />
+              <div>
+                <div className="font-bold">Security Lockout Active</div>
+                <div className="text-[11px] text-rose-600">Please wait {lockoutSeconds}s before retrying</div>
+              </div>
+            </div>
+          ) : error ? (
             <div className="mb-4 py-2 px-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-center gap-2 text-rose-700 text-xs font-semibold">
               <ShieldAlert className="w-4 h-4 text-rose-500 flex-shrink-0" />
               <span>{error}</span>
             </div>
-          )}
+          ) : null}
 
           {/* Solid Tactile Keypad */}
           <div className="grid grid-cols-3 gap-2.5">
@@ -146,9 +177,9 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
               <button
                 key={digit}
                 type="button"
-                disabled={loading}
+                disabled={loading || lockoutSeconds > 0}
                 onClick={() => handleKeyPress(digit)}
-                className="h-14 sm:h-16 rounded-2xl bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 shadow-sm flex flex-col items-center justify-center transition-all disabled:opacity-50"
+                className="h-14 sm:h-16 rounded-2xl bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 shadow-sm flex flex-col items-center justify-center transition-all disabled:opacity-40"
               >
                 <span className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">
                   {digit}
@@ -165,7 +196,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
             <button
               type="button"
               onClick={handleClear}
-              disabled={loading || pin.length === 0}
+              disabled={loading || pin.length === 0 || lockoutSeconds > 0}
               className="h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 transition-all flex items-center justify-center disabled:opacity-30"
             >
               Clear
@@ -174,9 +205,9 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
             {/* 0 */}
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || lockoutSeconds > 0}
               onClick={() => handleKeyPress('0')}
-              className="h-14 sm:h-16 rounded-2xl bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 shadow-sm flex flex-col items-center justify-center transition-all disabled:opacity-50"
+              className="h-14 sm:h-16 rounded-2xl bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 shadow-sm flex flex-col items-center justify-center transition-all disabled:opacity-40"
             >
               <span className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">
                 0
@@ -190,7 +221,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
             <button
               type="button"
               onClick={handleBackspace}
-              disabled={loading || pin.length === 0}
+              disabled={loading || pin.length === 0 || lockoutSeconds > 0}
               className="h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 text-slate-600 transition-all flex items-center justify-center disabled:opacity-30"
             >
               <Delete className="w-5 h-5" />

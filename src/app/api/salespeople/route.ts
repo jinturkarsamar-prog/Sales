@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb, Salesperson } from '@/lib/db';
+import { isValid6DigitPin, sanitizeText } from '@/lib/security';
 
 export async function GET() {
   const db = getDb();
@@ -18,10 +19,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const trimmedPin = String(pin).trim();
+    if (!isValid6DigitPin(trimmedPin)) {
+      return NextResponse.json(
+        { success: false, message: 'PIN must be exactly 6 numeric digits' },
+        { status: 400 }
+      );
+    }
+
     const db = getDb();
 
     // Ensure PIN is not duplicated
-    const existing = db.salespeople.find((s) => s.pin === pin.trim());
+    const existing = db.salespeople.find((s) => s.pin === trimmedPin);
     if (existing) {
       return NextResponse.json(
         { success: false, message: 'This PIN is already assigned to another salesperson' },
@@ -29,7 +38,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const trimmedHq = hq.trim();
+    const trimmedHq = sanitizeText(hq);
 
     // Default routes to HQ matching routes if not specified
     let routesToAssign = Array.isArray(assignedRouteIds) ? assignedRouteIds : [];
@@ -41,12 +50,12 @@ export async function POST(request: Request) {
 
     const newPerson: Salesperson = {
       id: `sp_${Date.now()}`,
-      name: name.trim(),
-      phone: phone?.trim() || '',
-      pin: pin.trim(),
+      name: sanitizeText(name),
+      phone: sanitizeText(phone),
+      pin: trimmedPin,
       hq: trimmedHq,
-      baseSalary: Number(baseSalary) || 15000,
-      dailyAllowance: Number(dailyAllowance) || 300,
+      baseSalary: Math.max(0, Number(baseSalary) || 15000),
+      dailyAllowance: Math.max(0, Number(dailyAllowance) || 300),
       status: 'active',
       joinedDate: new Date().toISOString().split('T')[0],
       assignedRouteIds: routesToAssign,

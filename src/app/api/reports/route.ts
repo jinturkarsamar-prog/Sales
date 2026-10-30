@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb, DailyReport } from '@/lib/db';
+import { sanitizeText } from '@/lib/security';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -97,8 +98,11 @@ export async function POST(request: Request) {
     } else if (!isWorking) {
       displayRoute = 'Leave';
     } else {
-      displayRoute = routeName || 'Assigned Route';
+      displayRoute = sanitizeText(routeName) || 'Assigned Route';
     }
+
+    const cleanTown = isWorking ? (sanitizeText(town) || '—') : '—';
+    const cleanNotes = sanitizeText(notes);
 
     let savedReport: DailyReport;
 
@@ -109,13 +113,13 @@ export async function POST(request: Request) {
         hq: hq || salesperson.hq,
         routeId: isWorking && routeId ? routeId : undefined,
         routeName: displayRoute,
-        town: isWorking ? (town || '—') : '—',
+        town: cleanTown,
         totalCalls: tCalls,
         productiveCalls: pCalls,
         orderValue: oValue,
         travelAllowance: ta,
         dailyAllowance: da,
-        notes: notes || '',
+        notes: cleanNotes,
         updatedAt: now,
       };
       db.reports[existingIndex] = savedReport;
@@ -129,13 +133,13 @@ export async function POST(request: Request) {
         hq: hq || salesperson.hq,
         routeId: isWorking && routeId ? routeId : undefined,
         routeName: displayRoute,
-        town: isWorking ? (town || '—') : '—',
+        town: cleanTown,
         totalCalls: tCalls,
         productiveCalls: pCalls,
         orderValue: oValue,
         travelAllowance: ta,
         dailyAllowance: da,
-        notes: notes || '',
+        notes: cleanNotes,
         submittedAt: now,
         updatedAt: now,
       };

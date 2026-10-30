@@ -179,13 +179,16 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const fetchInitialData = async () => {
     setLoading(true);
     try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('samar_token') || '' : '';
+      const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
       const [spRes, routesRes, holidaysRes, distRes, reportsRes, settingsRes] = await Promise.all([
         fetch('/api/salespeople'),
         fetch('/api/routes'),
         fetch('/api/holidays'),
         fetch('/api/distributors'),
         fetch(`/api/reports?date=${todayStr}`),
-        fetch('/api/settings'),
+        fetch('/api/settings', { headers: authHeaders }),
       ]);
 
       const [spData, routesData, holidaysData, distData, reportsData, settingsData] = await Promise.all([
@@ -415,9 +418,13 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('samar_token') || '' : '';
       const res = await fetch('/api/settings', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           adminPin: adminPinInput,
           workingDaysPerMonth: workingDaysInput,

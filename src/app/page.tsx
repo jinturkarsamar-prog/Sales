@@ -25,12 +25,15 @@ export default function Home() {
     }
   }, []);
 
-  const handleLoginSuccess = (loggedInUser: any, userRole: 'admin' | 'salesperson' | 'distributor') => {
+  const handleLoginSuccess = (loggedInUser: any, userRole: 'admin' | 'salesperson' | 'distributor', token?: string) => {
     setUser(loggedInUser);
     setRole(userRole);
     try {
       localStorage.setItem('samar_user', JSON.stringify(loggedInUser));
       localStorage.setItem('samar_role', userRole);
+      if (token) {
+        localStorage.setItem('samar_token', token);
+      }
     } catch (e) {
       console.error('Session save error', e);
     }
@@ -42,6 +45,7 @@ export default function Home() {
     try {
       localStorage.removeItem('samar_user');
       localStorage.removeItem('samar_role');
+      localStorage.removeItem('samar_token');
     } catch (e) {
       console.error('Session clear error', e);
     }

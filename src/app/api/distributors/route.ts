@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb, saveDb, Distributor } from '@/lib/db';
+import { isValid6DigitPin, sanitizeText } from '@/lib/security';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -27,10 +28,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const trimmedPin = String(pin).trim();
+    if (!isValid6DigitPin(trimmedPin)) {
+      return NextResponse.json(
+        { success: false, message: 'PIN must be exactly 6 numeric digits' },
+        { status: 400 }
+      );
+    }
+
     const db = getDb();
 
     // Check duplicate PIN
-    const existing = db.distributors?.find((d) => d.pin === pin.trim());
+    const existing = db.distributors?.find((d) => d.pin === trimmedPin);
     if (existing) {
       return NextResponse.json(
         { success: false, message: 'This PIN is already assigned to another distributor' },
@@ -40,12 +49,12 @@ export async function POST(request: Request) {
 
     const newDistributor: Distributor = {
       id: `dist_${Date.now()}`,
-      name: name.trim(),
-      contactPerson: contactPerson?.trim() || '',
-      phone: phone?.trim() || '',
-      pin: pin.trim(),
-      hq: hq.trim(),
-      address: address?.trim() || '',
+      name: sanitizeText(name),
+      contactPerson: sanitizeText(contactPerson),
+      phone: sanitizeText(phone),
+      pin: trimmedPin,
+      hq: sanitizeText(hq),
+      address: sanitizeText(address),
       status: 'active',
     };
 
