@@ -106,7 +106,7 @@ export const DEFAULT_DISTRIBUTORS: Distributor[] = [
     name: 'National Paper & Stationery Traders',
     contactPerson: 'Vikas Mehta',
     phone: '9820123456',
-    pin: '5555',
+    pin: '555555',
     hq: 'Mumbai',
     address: 'Kalbadevi Wholesale Paper Market, Mumbai',
     status: 'active',
@@ -116,7 +116,7 @@ export const DEFAULT_DISTRIBUTORS: Distributor[] = [
     name: 'Maharashtra Book Depot & Distributors',
     contactPerson: 'Sanjay Deshpande',
     phone: '9821234567',
-    pin: '6666',
+    pin: '666666',
     hq: 'Pune',
     address: 'Appa Balwant Chowk, Pune',
     status: 'active',
@@ -126,7 +126,7 @@ export const DEFAULT_DISTRIBUTORS: Distributor[] = [
     name: 'Vidarbha Stationery & Distribution Hub',
     contactPerson: 'Anand Agrawal',
     phone: '9822345678',
-    pin: '7777',
+    pin: '777777',
     hq: 'Nagpur',
     address: 'Itwari Wholesale Market, Nagpur',
     status: 'active',
@@ -136,7 +136,7 @@ export const DEFAULT_DISTRIBUTORS: Distributor[] = [
     name: 'Godavari Paper Traders',
     contactPerson: 'Pravin Joshi',
     phone: '9823456789',
-    pin: '8888',
+    pin: '888888',
     hq: 'Nashik',
     address: 'Old CBS Road, Nashik',
     status: 'active',
@@ -145,7 +145,7 @@ export const DEFAULT_DISTRIBUTORS: Distributor[] = [
 
 const INITIAL_DATA: DatabaseSchema = {
   settings: {
-    adminPin: '9999',
+    adminPin: '999999',
     companyName: 'Samar Notebooks',
     tagline: 'More Than Best',
     workingDaysPerMonth: 26,
@@ -156,7 +156,7 @@ const INITIAL_DATA: DatabaseSchema = {
       id: 'sp_1',
       name: 'Raj Sharma',
       phone: '9820011223',
-      pin: '1111',
+      pin: '111111',
       hq: 'Mumbai',
       baseSalary: 16000,
       dailyAllowance: 300,
@@ -168,7 +168,7 @@ const INITIAL_DATA: DatabaseSchema = {
       id: 'sp_2',
       name: 'Amit Patel',
       phone: '9821122334',
-      pin: '2222',
+      pin: '222222',
       hq: 'Pune',
       baseSalary: 15000,
       dailyAllowance: 280,
@@ -180,7 +180,7 @@ const INITIAL_DATA: DatabaseSchema = {
       id: 'sp_3',
       name: 'Sunil Verma',
       phone: '9822233445',
-      pin: '3333',
+      pin: '333333',
       hq: 'Nashik',
       baseSalary: 14500,
       dailyAllowance: 250,
@@ -192,7 +192,7 @@ const INITIAL_DATA: DatabaseSchema = {
       id: 'sp_4',
       name: 'Nitin Deshmukh',
       phone: '9823344556',
-      pin: '4444',
+      pin: '444444',
       hq: 'Nagpur',
       baseSalary: 15500,
       dailyAllowance: 280,
@@ -355,7 +355,7 @@ export function getDb(): DatabaseSchema {
         id: 'sp_4',
         name: 'Nitin Deshmukh',
         phone: '9823344556',
-        pin: '4444',
+        pin: '444444',
         hq: 'Nagpur',
         baseSalary: 15500,
         dailyAllowance: 280,
@@ -373,6 +373,24 @@ export function getDb(): DatabaseSchema {
           .filter((r) => r.hq.toLowerCase() === sp.hq.toLowerCase())
           .map((r) => r.id);
         sp.assignedRouteIds = matching;
+        modified = true;
+      }
+    });
+
+    // 6. Ensure all PINs are upgraded to 6 digits for security
+    if (parsed.settings?.adminPin && parsed.settings.adminPin.length === 4) {
+      parsed.settings.adminPin = parsed.settings.adminPin.repeat(2).slice(0, 6);
+      modified = true;
+    }
+    parsed.salespeople?.forEach((sp) => {
+      if (sp.pin && sp.pin.length === 4) {
+        sp.pin = sp.pin.repeat(2).slice(0, 6);
+        modified = true;
+      }
+    });
+    parsed.distributors?.forEach((d) => {
+      if (d.pin && d.pin.length === 4) {
+        d.pin = d.pin.repeat(2).slice(0, 6);
         modified = true;
       }
     });

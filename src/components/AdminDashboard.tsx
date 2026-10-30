@@ -162,7 +162,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   });
 
   // Settings
-  const [adminPinInput, setAdminPinInput] = useState('9999');
+  const [adminPinInput, setAdminPinInput] = useState('999999');
   const [workingDaysInput, setWorkingDaysInput] = useState(26);
   const [settingsSuccess, setSettingsSuccess] = useState(false);
 
@@ -1504,7 +1504,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">
-                    Management Admin PIN
+                    Management Admin PIN (6 Digits)
                   </label>
                   <input
                     type="password"
@@ -1594,14 +1594,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">4-Digit PIN *</label>
+                  <label className="font-bold text-slate-700 block mb-1">6-Digit PIN *</label>
                   <input
                     type="text"
                     required
                     maxLength={6}
                     value={spForm.pin}
                     onChange={(e) => setSpForm({ ...spForm, pin: e.target.value })}
-                    placeholder="e.g. 4444"
+                    placeholder="e.g. 444444"
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold outline-none"
                   />
                 </div>
@@ -1840,14 +1840,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   <span className="text-[10px] text-slate-400">Strictly filters orders by city</span>
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">4-Digit Login PIN *</label>
+                  <label className="font-bold text-slate-700 block mb-1">6-Digit Login PIN *</label>
                   <input
                     type="text"
                     required
                     maxLength={6}
                     value={distForm.pin}
                     onChange={(e) => setDistForm({ ...distForm, pin: e.target.value })}
-                    placeholder="e.g. 5555"
+                    placeholder="e.g. 555555"
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold outline-none"
                   />
                   <span className="text-[10px] text-slate-400">PIN to access dashboard</span>

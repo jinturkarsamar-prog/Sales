@@ -31,7 +31,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
       const nextPin = pin + digit;
       setPin(nextPin);
       setError('');
-      if (nextPin.length === 4) {
+      if (nextPin.length === 6) {
         attemptLogin(nextPin);
       }
     }
@@ -111,13 +111,13 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
               Enter Your PIN
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              Enter your 4-digit code to sign in
+              Enter your 6-digit PIN to sign in
             </p>
           </div>
 
           {/* Clean Solid PIN Dots */}
           <div className="flex justify-center items-center gap-3.5 mb-7">
-            {[0, 1, 2, 3].map((index) => {
+            {[0, 1, 2, 3, 4, 5].map((index) => {
               const isFilled = pin.length > index;
               return (
                 <div
@@ -220,14 +220,14 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => quickLogin('1111')}
+              onClick={() => quickLogin('111111')}
               className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
             >
               <div>
                 <div className="font-bold text-slate-800 text-[11px] group-hover:text-indigo-600 transition-colors">
                   Raj Sharma
                 </div>
-                <div className="text-[10px] text-slate-500">Mumbai Rep • 1111</div>
+                <div className="text-[10px] text-slate-500">Mumbai Rep • 111111</div>
               </div>
               <span className="w-5 h-5 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] font-bold">
                 →
@@ -236,14 +236,14 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
 
             <button
               type="button"
-              onClick={() => quickLogin('4444')}
+              onClick={() => quickLogin('444444')}
               className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
             >
               <div>
                 <div className="font-bold text-slate-800 text-[11px] group-hover:text-teal-600 transition-colors">
                   Nitin Deshmukh
                 </div>
-                <div className="text-[10px] text-slate-500">Nagpur Rep • 4444</div>
+                <div className="text-[10px] text-slate-500">Nagpur Rep • 444444</div>
               </div>
               <span className="w-5 h-5 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center text-[10px] font-bold">
                 →
@@ -255,7 +255,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => quickLogin('5555')}
+              onClick={() => quickLogin('555555')}
               className="p-2.5 bg-white hover:bg-slate-50 border border-indigo-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
             >
               <div>
@@ -263,7 +263,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
                   <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
                   Mumbai Dist.
                 </div>
-                <div className="text-[10px] text-indigo-600/80">National Paper • 5555</div>
+                <div className="text-[10px] text-indigo-600/80">National Paper • 555555</div>
               </div>
               <span className="w-5 h-5 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-bold">
                 →
@@ -272,7 +272,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
 
             <button
               type="button"
-              onClick={() => quickLogin('7777')}
+              onClick={() => quickLogin('777777')}
               className="p-2.5 bg-white hover:bg-slate-50 border border-emerald-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
             >
               <div>
@@ -280,7 +280,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   Nagpur Dist.
                 </div>
-                <div className="text-[10px] text-emerald-600/80">Vidarbha Hub • 7777</div>
+                <div className="text-[10px] text-emerald-600/80">Vidarbha Hub • 777777</div>
               </div>
               <span className="w-5 h-5 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">
                 →
@@ -291,7 +291,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
           {/* Admin */}
           <button
             type="button"
-            onClick={() => quickLogin('9999')}
+            onClick={() => quickLogin('999999')}
             className="w-full p-2.5 bg-white hover:bg-amber-50/50 border border-amber-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
           >
             <div className="flex items-center gap-2">
@@ -302,7 +302,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
                 <div className="font-bold text-slate-800 text-[11px]">
                   Samar HQ Admin Dashboard
                 </div>
-                <div className="text-[10px] text-slate-500">Full Access (All Cities & Calculations) • PIN: 9999</div>
+                <div className="text-[10px] text-slate-500">Full Access (All Cities & Calculations) • PIN: 999999</div>
               </div>
             </div>
             <span className="text-[11px] font-bold text-amber-700 group-hover:translate-x-0.5 transition-transform">
