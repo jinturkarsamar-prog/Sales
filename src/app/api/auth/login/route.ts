@@ -10,22 +10,49 @@ import {
   createSessionToken,
 } from '@/lib/security';
 
+export async function GET(request: Request) {
+  const clientIp = extractClientIp(request);
+  const status = checkRateLimit(clientIp);
+  return NextResponse.json({
+    success: true,
+    clientIp,
+    ...status,
+  });
+}
+
 export async function POST(request: Request) {
   try {
     const clientIp = extractClientIp(request);
 
-    // 1. Anti-Brute-Force Rate Limiting
+    // 1. Anti-Brute-Force & Permanent Block Verification
     const rateStatus = checkRateLimit(clientIp);
     if (!rateStatus.allowed) {
-      return NextResponse.json(
-        {
-          success: false,
-          locked: true,
-          retryAfterSeconds: rateStatus.retryAfterSeconds,
-          message: `Too many failed attempts. Security lockout active for ${rateStatus.retryAfterSeconds} seconds.`,
-        },
-        { status: 429, headers: { 'Retry-After': String(rateStatus.retryAfterSeconds) } }
-      );
+      if (rateStatus.permanentlyBlocked) {
+        return NextResponse.json(
+          {
+            success: false,
+            permanentlyBlocked: true,
+            locked: true,
+            clientIp,
+            message: rateStatus.message || 'Access Blocked: This IP is permanently locked due to 10 incorrect PIN attempts. Contact Samar Admin to unlock.',
+          },
+          { status: 403 }
+        );
+      }
+
+      if (rateStatus.locked) {
+        return NextResponse.json(
+          {
+            success: false,
+            locked: true,
+            permanentlyBlocked: false,
+            retryAfterSeconds: rateStatus.retryAfterSeconds,
+            clientIp,
+            message: rateStatus.message || `Security lockout active for ${rateStatus.retryAfterSeconds} seconds.`,
+          },
+          { status: 429, headers: { 'Retry-After': String(rateStatus.retryAfterSeconds) } }
+        );
+      }
     }
 
     const { pin } = await request.json();
@@ -38,11 +65,18 @@ export async function POST(request: Request) {
     // 2. Strict PIN Format Validation (must be 6 numeric digits)
     if (!isValid6DigitPin(trimmedPin)) {
       const fail = recordFailedAttempt(clientIp);
+      if (fail.permanentlyBlocked) {
+        return NextResponse.json(
+          { success: false, permanentlyBlocked: true, locked: true, clientIp, message: fail.message },
+          { status: 403 }
+        );
+      }
       return NextResponse.json(
         {
           success: false,
           remainingAttempts: fail.remainingAttempts,
           retryAfterSeconds: fail.retryAfterSeconds,
+          clientIp,
           message: 'PIN must be exactly 6 numeric digits.',
         },
         { status: 400 }
@@ -136,24 +170,43 @@ export async function POST(request: Request) {
     // 6. Record Failed Attempt
     const failStatus = recordFailedAttempt(clientIp);
 
+    // If 10 failed attempts reached -> Permanently Blocked
+    if (failStatus.permanentlyBlocked) {
+      return NextResponse.json(
+        {
+          success: false,
+          locked: true,
+          permanentlyBlocked: true,
+          clientIp,
+          message: failStatus.message,
+        },
+        { status: 403 }
+      );
+    }
+
+    // If 5 failed attempts reached -> 60s Temporary Lockout
     if (failStatus.locked) {
       return NextResponse.json(
         {
           success: false,
           locked: true,
+          permanentlyBlocked: false,
           remainingAttempts: 0,
           retryAfterSeconds: failStatus.retryAfterSeconds,
-          message: `Too many failed attempts. Account temporarily locked for ${failStatus.retryAfterSeconds} seconds.`,
+          clientIp,
+          message: failStatus.message,
         },
         { status: 429, headers: { 'Retry-After': String(failStatus.retryAfterSeconds) } }
       );
     }
 
+    // Otherwise, return remaining attempts warning
     return NextResponse.json(
       {
         success: false,
         remainingAttempts: failStatus.remainingAttempts,
-        message: `Incorrect PIN code. ${failStatus.remainingAttempts} attempt(s) remaining before temporary lockout.`,
+        clientIp,
+        message: failStatus.message,
       },
       { status: 401 }
     );

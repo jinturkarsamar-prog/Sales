@@ -13,6 +13,37 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [permanentlyBlocked, setPermanentlyBlocked] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+
+  const checkStatus = async () => {
+    setCheckingStatus(true);
+    try {
+      const res = await fetch('/api/auth/login');
+      const data = await res.json();
+      if (data.permanentlyBlocked) {
+        setPermanentlyBlocked(true);
+        setError(data.message || 'Access Blocked: 10 incorrect PIN attempts reached. This device is permanently locked. Contact Samar Admin to unlock.');
+      } else {
+        setPermanentlyBlocked(false);
+        if (data.locked && data.retryAfterSeconds > 0) {
+          setLockoutSeconds(data.retryAfterSeconds);
+          setError(`Security Lockout: Too many failed attempts. Try again in ${data.retryAfterSeconds}s`);
+        } else {
+          setLockoutSeconds(0);
+          setError('');
+        }
+      }
+    } catch (e) {
+      // offline / network error
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    checkStatus();
+  }, []);
 
   useEffect(() => {
     if (lockoutSeconds <= 0) return;
@@ -42,7 +73,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
   };
 
   const handleKeyPress = (digit: string) => {
-    if (lockoutSeconds > 0) return;
+    if (lockoutSeconds > 0 || permanentlyBlocked) return;
     if (pin.length < 6 && !loading) {
       const nextPin = pin + digit;
       setPin(nextPin);
@@ -54,19 +85,19 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
   };
 
   const handleBackspace = () => {
-    if (loading || lockoutSeconds > 0) return;
+    if (loading || lockoutSeconds > 0 || permanentlyBlocked) return;
     setPin(pin.slice(0, -1));
     setError('');
   };
 
   const handleClear = () => {
-    if (loading || lockoutSeconds > 0) return;
+    if (loading || lockoutSeconds > 0 || permanentlyBlocked) return;
     setPin('');
     setError('');
   };
 
   const attemptLogin = async (pinToTry: string) => {
-    if (lockoutSeconds > 0) return;
+    if (lockoutSeconds > 0 || permanentlyBlocked) return;
     setLoading(true);
     setError('');
     try {
@@ -79,7 +110,11 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
       if (data.success) {
         onLoginSuccess(data.user, data.role, data.token);
       } else {
-        if (data.locked && data.retryAfterSeconds) {
+        if (data.permanentlyBlocked) {
+          setPermanentlyBlocked(true);
+          setLockoutSeconds(0);
+          setError(data.message || 'Access Blocked: 10 incorrect PIN attempts reached. This device is permanently locked. Contact Samar Admin to unlock.');
+        } else if (data.locked && data.retryAfterSeconds) {
           setLockoutSeconds(data.retryAfterSeconds);
           setError(`Security Lockout: Too many failed attempts. Try again in ${data.retryAfterSeconds}s`);
         } else {
@@ -96,7 +131,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
   };
 
   const quickLogin = (presetPin: string) => {
-    if (lockoutSeconds > 0) return;
+    if (lockoutSeconds > 0 || permanentlyBlocked) return;
     setPin(presetPin);
     attemptLogin(presetPin);
   };
@@ -155,13 +190,40 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
             })}
           </div>
 
-          {/* Error / Lockout Banner */}
-          {lockoutSeconds > 0 ? (
+          {/* Error / Lockout / Permanent Block Banner */}
+          {permanentlyBlocked ? (
+            <div className="mb-5 p-4 bg-rose-50 border-2 border-rose-300 rounded-2xl text-center space-y-2.5">
+              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-700 flex items-center justify-center mx-auto shadow-sm">
+                <ShieldAlert className="w-6 h-6 text-rose-600" />
+              </div>
+              <div>
+                <div className="font-black text-rose-950 text-sm">Device / IP Permanently Blocked</div>
+                <p className="text-[11px] text-rose-800 font-medium mt-1 leading-relaxed">
+                  10 incorrect PIN attempts reached. For security, this IP has been permanently locked. Only a Samar Admin can unlock it from the dashboard.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={checkStatus}
+                disabled={checkingStatus}
+                className="w-full py-2 px-3 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5"
+              >
+                {checkingStatus ? (
+                  <span>Checking Server...</span>
+                ) : (
+                  <>
+                    <span>Check If Admin Unlocked</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          ) : lockoutSeconds > 0 ? (
             <div className="mb-4 py-2.5 px-3 bg-rose-50 border border-rose-300 rounded-2xl flex items-center gap-2.5 text-rose-800 text-xs font-semibold animate-pulse">
               <Lock className="w-4 h-4 text-rose-600 flex-shrink-0" />
               <div>
                 <div className="font-bold">Security Lockout Active</div>
-                <div className="text-[11px] text-rose-600">Please wait {lockoutSeconds}s before retrying</div>
+                <div className="text-[11px] text-rose-600">Please wait {lockoutSeconds}s before retrying (Attempt 5/10)</div>
               </div>
             </div>
           ) : error ? (
@@ -177,7 +239,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
               <button
                 key={digit}
                 type="button"
-                disabled={loading || lockoutSeconds > 0}
+                disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
                 onClick={() => handleKeyPress(digit)}
                 className="h-14 sm:h-16 rounded-2xl bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 shadow-sm flex flex-col items-center justify-center transition-all disabled:opacity-40"
               >
@@ -196,7 +258,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
             <button
               type="button"
               onClick={handleClear}
-              disabled={loading || pin.length === 0 || lockoutSeconds > 0}
+              disabled={loading || pin.length === 0 || lockoutSeconds > 0 || permanentlyBlocked}
               className="h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500 transition-all flex items-center justify-center disabled:opacity-30"
             >
               Clear
@@ -205,7 +267,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
             {/* 0 */}
             <button
               type="button"
-              disabled={loading || lockoutSeconds > 0}
+              disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
               onClick={() => handleKeyPress('0')}
               className="h-14 sm:h-16 rounded-2xl bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 shadow-sm flex flex-col items-center justify-center transition-all disabled:opacity-40"
             >
@@ -221,7 +283,7 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
             <button
               type="button"
               onClick={handleBackspace}
-              disabled={loading || pin.length === 0 || lockoutSeconds > 0}
+              disabled={loading || pin.length === 0 || lockoutSeconds > 0 || permanentlyBlocked}
               className="h-14 sm:h-16 rounded-2xl bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 text-slate-600 transition-all flex items-center justify-center disabled:opacity-30"
             >
               <Delete className="w-5 h-5" />
@@ -251,8 +313,9 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
               onClick={() => quickLogin('111111')}
-              className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+              className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
             >
               <div>
                 <div className="font-bold text-slate-800 text-[11px] group-hover:text-indigo-600 transition-colors">
@@ -267,8 +330,9 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
 
             <button
               type="button"
+              disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
               onClick={() => quickLogin('444444')}
-              className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+              className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
             >
               <div>
                 <div className="font-bold text-slate-800 text-[11px] group-hover:text-teal-600 transition-colors">
@@ -286,8 +350,9 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
+              disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
               onClick={() => quickLogin('555555')}
-              className="p-2.5 bg-white hover:bg-slate-50 border border-indigo-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+              className="p-2.5 bg-white hover:bg-slate-50 border border-indigo-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
             >
               <div>
                 <div className="font-bold text-indigo-900 text-[11px] flex items-center gap-1">
@@ -303,8 +368,9 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
 
             <button
               type="button"
+              disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
               onClick={() => quickLogin('777777')}
-              className="p-2.5 bg-white hover:bg-slate-50 border border-emerald-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+              className="p-2.5 bg-white hover:bg-slate-50 border border-emerald-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
             >
               <div>
                 <div className="font-bold text-emerald-900 text-[11px] flex items-center gap-1">
@@ -322,8 +388,9 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
           {/* Admin */}
           <button
             type="button"
+            disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
             onClick={() => quickLogin('999999')}
-            className="w-full p-2.5 bg-white hover:bg-amber-50/50 border border-amber-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between"
+            className="w-full p-2.5 bg-white hover:bg-amber-50/50 border border-amber-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
           >
             <div className="flex items-center gap-2">
               <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs">

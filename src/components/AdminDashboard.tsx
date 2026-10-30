@@ -34,6 +34,8 @@ import {
   Palmtree,
   Check,
   Building2,
+  Unlock,
+  Lock,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -80,6 +82,13 @@ interface HolidayItem {
   isAutoMapped?: boolean;
 }
 
+interface BlockedIpItem {
+  ip: string;
+  reason: string;
+  blockedAt: string;
+  failedCount: number;
+}
+
 interface DailyReport {
   id: string;
   salespersonId: string;
@@ -113,6 +122,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [holidays, setHolidays] = useState<HolidayItem[]>([]);
   const [todayReports, setTodayReports] = useState<DailyReport[]>([]);
   const [salaryData, setSalaryData] = useState<any[]>([]);
+  const [blockedIps, setBlockedIps] = useState<BlockedIpItem[]>([]);
+  const [manualIpInput, setManualIpInput] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Modals
@@ -182,22 +193,24 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       const token = typeof window !== 'undefined' ? localStorage.getItem('samar_token') || '' : '';
       const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
-      const [spRes, routesRes, holidaysRes, distRes, reportsRes, settingsRes] = await Promise.all([
+      const [spRes, routesRes, holidaysRes, distRes, reportsRes, settingsRes, blockedRes] = await Promise.all([
         fetch('/api/salespeople'),
         fetch('/api/routes'),
         fetch('/api/holidays'),
         fetch('/api/distributors'),
         fetch(`/api/reports?date=${todayStr}`),
         fetch('/api/settings', { headers: authHeaders }),
+        fetch('/api/security/blocked-ips', { headers: authHeaders }),
       ]);
 
-      const [spData, routesData, holidaysData, distData, reportsData, settingsData] = await Promise.all([
+      const [spData, routesData, holidaysData, distData, reportsData, settingsData, blockedData] = await Promise.all([
         spRes.json(),
         routesRes.json(),
         holidaysRes.json(),
         distRes.json(),
         reportsRes.json(),
         settingsRes.json(),
+        blockedRes.json(),
       ]);
 
       if (spData.success) setSalespeople(spData.salespeople);
@@ -205,6 +218,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       if (holidaysData.success) setHolidays(holidaysData.holidays);
       if (distData.success) setDistributors(distData.distributors);
       if (reportsData.success) setTodayReports(reportsData.reports);
+      if (blockedData.success) setBlockedIps(blockedData.blockedIps || []);
       if (settingsData.success && settingsData.settings) {
         setAdminPinInput(settingsData.settings.adminPin);
         setWorkingDaysInput(settingsData.settings.workingDaysPerMonth);
@@ -437,6 +451,55 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       }
     } catch (err) {
       alert('Error updating settings');
+    }
+  };
+
+  const handleUnlockIp = async (ipToUnlock: string) => {
+    if (!confirm(`Are you sure you want to unlock IP address ${ipToUnlock}? This device will be allowed to log in again.`)) return;
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('samar_token') || '' : '';
+      const res = await fetch('/api/security/blocked-ips', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action: 'unlock', ip: ipToUnlock }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert(data.message || `IP ${ipToUnlock} unlocked successfully.`);
+        fetchInitialData();
+      } else {
+        alert(data.message || 'Error unlocking IP');
+      }
+    } catch (e) {
+      alert('Network error unlocking IP');
+    }
+  };
+
+  const handleManualBlockIp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualIpInput.trim()) return;
+    try {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('samar_token') || '' : '';
+      const res = await fetch('/api/security/blocked-ips', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action: 'block', ip: manualIpInput.trim() }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setManualIpInput('');
+        fetchInitialData();
+      } else {
+        alert(data.message || 'Error blocking IP');
+      }
+    } catch (e) {
+      alert('Network error blocking IP');
     }
   };
 
@@ -1494,9 +1557,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
         )}
 
-        {/* Tab 7: Settings */}
+        {/* Tab 7: Settings & Security */}
         {activeTab === 'settings' && (
-          <div className="p-6 md:p-8 space-y-6 max-w-lg mx-auto w-full">
+          <div className="p-6 md:p-8 space-y-6 max-w-2xl mx-auto w-full">
+            {/* Configuration Card */}
             <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
               <div>
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -1554,6 +1618,93 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 >
                   Save Configuration
                 </button>
+              </form>
+            </div>
+
+            {/* Security & IP Access Control Card */}
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-rose-600" />
+                    <span>Security & Device Lockouts</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Devices with 10 wrong PIN entries are permanently locked and listed below for Admin review.
+                  </p>
+                </div>
+                <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border self-start sm:self-auto ${
+                  blockedIps.length > 0 
+                    ? 'bg-rose-50 border-rose-200 text-rose-700 animate-pulse'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                }`}>
+                  {blockedIps.length > 0 ? `${blockedIps.length} Device(s) Locked` : 'All Systems Clear'}
+                </span>
+              </div>
+
+              {/* Blocked IPs List */}
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  Permanently Blocked Devices / IPs ({blockedIps.length})
+                </div>
+
+                {blockedIps.length === 0 ? (
+                  <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center text-xs text-slate-500 flex flex-col items-center gap-1.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                    <span>No devices are currently locked out. 1-minute penalties and systems are normal.</span>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+                    {blockedIps.map((b) => (
+                      <div key={b.ip} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded border border-slate-200">
+                              {b.ip}
+                            </span>
+                            <span className="text-[10px] font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-100">
+                              {b.failedCount || 10} wrong attempts
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-500 mt-1">
+                            {b.reason || 'Blocked due to 10 consecutive failed PIN attempts'} • {new Date(b.blockedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleUnlockIp(b.ip)}
+                          className="py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm self-start sm:self-auto"
+                        >
+                          <Unlock className="w-3.5 h-3.5" />
+                          <span>Unlock Device</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Manual Block Form */}
+              <form onSubmit={handleManualBlockIp} className="pt-2 border-t border-slate-100 space-y-2 text-xs">
+                <label className="font-bold text-slate-700 block">
+                  Manually Block an IP Address
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={manualIpInput}
+                    onChange={(e) => setManualIpInput(e.target.value)}
+                    placeholder="e.g. 192.168.1.100"
+                    className="flex-1 p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="py-2.5 px-4 bg-slate-800 hover:bg-rose-700 text-white font-bold rounded-xl transition-all"
+                  >
+                    Block IP
+                  </button>
+                </div>
               </form>
             </div>
           </div>

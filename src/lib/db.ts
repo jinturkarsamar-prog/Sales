@@ -69,6 +69,13 @@ export interface AppSettings {
   currency: string;
 }
 
+export interface BlockedIpRecord {
+  ip: string;
+  reason: string;
+  blockedAt: string;
+  failedCount: number;
+}
+
 export interface DatabaseSchema {
   settings: AppSettings;
   salespeople: Salesperson[];
@@ -76,6 +83,7 @@ export interface DatabaseSchema {
   distributors: Distributor[];
   holidays: HolidayItem[];
   reports: DailyReport[];
+  blockedIps?: BlockedIpRecord[];
 }
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -309,6 +317,7 @@ const INITIAL_DATA: DatabaseSchema = {
       updatedAt: '2026-10-29T12:45:00Z',
     },
   ],
+  blockedIps: [],
 };
 
 function ensureDbFile(): void {
@@ -394,6 +403,12 @@ export function getDb(): DatabaseSchema {
         modified = true;
       }
     });
+
+    // 7. Ensure blockedIps array exists
+    if (!parsed.blockedIps) {
+      parsed.blockedIps = [];
+      modified = true;
+    }
 
     if (modified) {
       saveDb(parsed);
