@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Delete, KeyRound, ShieldAlert, Sparkles, UserCheck, Shield, Lock, ArrowRight } from 'lucide-react';
+import { Delete, KeyRound, ShieldAlert, Lock, ArrowRight } from 'lucide-react';
 
 interface PinLoginProps {
   onLoginSuccess: (user: any, role: 'admin' | 'salesperson' | 'distributor', token?: string) => void;
@@ -128,12 +128,6 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
     } finally {
       setLoading(false);
     }
-  };
-
-  const quickLogin = (presetPin: string) => {
-    if (lockoutSeconds > 0 || permanentlyBlocked) return;
-    setPin(presetPin);
-    attemptLogin(presetPin);
   };
 
   return (
@@ -299,114 +293,11 @@ export default function PinLogin({ onLoginSuccess }: PinLoginProps) {
         </div>
       </div>
 
-      {/* One-Tap Demo Access with Soft Pastel Accents */}
-      <div className="w-full max-w-sm mx-auto pb-4">
-        <div className="flex items-center justify-between mb-2.5 px-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" /> 1-Tap Demo Logins
-          </span>
-          <span className="text-[10px] text-slate-400">Click to switch</span>
-        </div>
-
-        <div className="space-y-2 text-xs">
-          {/* Salesmen Section */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
-              onClick={() => quickLogin('111111')}
-              className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
-            >
-              <div>
-                <div className="font-bold text-slate-800 text-[11px] group-hover:text-indigo-600 transition-colors">
-                  Raj Sharma
-                </div>
-                <div className="text-[10px] text-slate-500">Mumbai Rep • 111111</div>
-              </div>
-              <span className="w-5 h-5 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-[10px] font-bold">
-                →
-              </span>
-            </button>
-
-            <button
-              type="button"
-              disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
-              onClick={() => quickLogin('444444')}
-              className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
-            >
-              <div>
-                <div className="font-bold text-slate-800 text-[11px] group-hover:text-teal-600 transition-colors">
-                  Nitin Deshmukh
-                </div>
-                <div className="text-[10px] text-slate-500">Nagpur Rep • 444444</div>
-              </div>
-              <span className="w-5 h-5 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center text-[10px] font-bold">
-                →
-              </span>
-            </button>
-          </div>
-
-          {/* Distributors Section (Territory Isolated) */}
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
-              onClick={() => quickLogin('555555')}
-              className="p-2.5 bg-white hover:bg-slate-50 border border-indigo-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
-            >
-              <div>
-                <div className="font-bold text-indigo-900 text-[11px] flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-                  Mumbai Dist.
-                </div>
-                <div className="text-[10px] text-indigo-600/80">National Paper • 555555</div>
-              </div>
-              <span className="w-5 h-5 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-bold">
-                →
-              </span>
-            </button>
-
-            <button
-              type="button"
-              disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
-              onClick={() => quickLogin('777777')}
-              className="p-2.5 bg-white hover:bg-slate-50 border border-emerald-200/80 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
-            >
-              <div>
-                <div className="font-bold text-emerald-900 text-[11px] flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Nagpur Dist.
-                </div>
-                <div className="text-[10px] text-emerald-600/80">Vidarbha Hub • 777777</div>
-              </div>
-              <span className="w-5 h-5 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">
-                →
-              </span>
-            </button>
-          </div>
-
-          {/* Admin */}
-          <button
-            type="button"
-            disabled={loading || lockoutSeconds > 0 || permanentlyBlocked}
-            onClick={() => quickLogin('999999')}
-            className="w-full p-2.5 bg-white hover:bg-amber-50/50 border border-amber-200 rounded-2xl shadow-sm text-left transition-all group flex items-center justify-between disabled:opacity-40"
-          >
-            <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs">
-                <Shield className="w-3.5 h-3.5 text-amber-700" />
-              </span>
-              <div>
-                <div className="font-bold text-slate-800 text-[11px]">
-                  Samar HQ Admin Dashboard
-                </div>
-                <div className="text-[10px] text-slate-500">Full Access (All Cities & Calculations) • PIN: 999999</div>
-              </div>
-            </div>
-            <span className="text-[11px] font-bold text-amber-700 group-hover:translate-x-0.5 transition-transform">
-              Sign In →
-            </span>
-          </button>
+      {/* Secure Portal Footer */}
+      <div className="w-full max-w-sm mx-auto pb-4 text-center">
+        <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100/80 border border-slate-200 text-[11px] text-slate-500 font-medium">
+          <Lock className="w-3 h-3 text-slate-400" />
+          <span>Authorized Personnel Only • Samar Sales Portal</span>
         </div>
       </div>
     </div>

@@ -766,8 +766,24 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {salespeople.map((sp) => {
-                  const rep = todayReports.find((r) => r.salespersonId === sp.id);
+                {salespeople.length === 0 ? (
+                  <div className="col-span-full bg-white rounded-2xl p-8 border border-dashed border-slate-200 text-center space-y-2">
+                    <Users className="w-8 h-8 text-slate-300 mx-auto" />
+                    <div className="font-bold text-slate-700 text-sm">No Sales Representatives Added Yet</div>
+                    <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                      Add your real sales team members under the Sales Team tab to start tracking field activity.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('team')}
+                      className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all"
+                    >
+                      <span>Add Salesperson</span>
+                    </button>
+                  </div>
+                ) : (
+                  salespeople.map((sp) => {
+                    const rep = todayReports.find((r) => r.salespersonId === sp.id);
 
                   return (
                     <div
@@ -845,7 +861,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       )}
                     </div>
                   );
-                })}
+                }))}
               </div>
             </div>
           </div>
@@ -925,8 +941,15 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {salaryData.map((item) => (
-                      <tr key={item.salesperson.id} className="hover:bg-slate-50/80">
+                    {salaryData.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} className="py-8 text-center text-slate-400 font-medium">
+                          No sales representatives added yet. Once real salesmen are registered and report field visits, their ROI and conversions will be displayed here.
+                        </td>
+                      </tr>
+                    ) : (
+                      salaryData.map((item) => (
+                        <tr key={item.salesperson.id} className="hover:bg-slate-50/80">
                         <td className="py-3.5 px-4 font-bold text-slate-900">
                           {item.salesperson.name}
                         </td>
@@ -968,7 +991,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                           </span>
                         </td>
                       </tr>
-                    ))}
+                    )))}
                   </tbody>
                 </table>
               </div>
@@ -1004,11 +1027,20 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
             {/* Salary Calculation Cards */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {salaryData.map((item) => (
-                <div
-                  key={item.salesperson.id}
-                  className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between space-y-5"
-                >
+              {salaryData.length === 0 ? (
+                <div className="col-span-full bg-white rounded-2xl p-10 border border-dashed border-slate-200 text-center space-y-2">
+                  <DollarSign className="w-8 h-8 text-slate-300 mx-auto" />
+                  <div className="font-bold text-slate-700 text-sm">No Salespeople to Calculate Salary</div>
+                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                    Once salespeople are added and log their attendance and orders, monthly net payable salary, TA, and DA calculations will appear here.
+                  </p>
+                </div>
+              ) : (
+                salaryData.map((item) => (
+                  <div
+                    key={item.salesperson.id}
+                    className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between space-y-5"
+                  >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                       <div>
@@ -1088,7 +1120,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     <span>View & Print Pay Slip</span>
                   </button>
                 </div>
-              ))}
+              )))}
             </div>
           </div>
         )}
@@ -1120,8 +1152,33 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {salespeople.map((sp) => {
-                const assignedRoutes = routes.filter((r) => sp.assignedRouteIds?.includes(r.id));
+              {salespeople.length === 0 ? (
+                <div className="col-span-full bg-white rounded-2xl p-10 border border-dashed border-slate-200 text-center space-y-3">
+                  <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
+                    <Users className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-800 text-sm">No Salespeople Added Yet</h4>
+                    <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
+                      Click the &quot;+ Add Salesperson&quot; button above to create login PINs and assign territory routes to your real sales team.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingSalesperson(null);
+                      setSpForm({ name: '', phone: '', pin: '', hq: 'Mumbai', baseSalary: 15000, dailyAllowance: 300, assignedRouteIds: [] });
+                      setShowAddSalespersonModal(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 shadow-sm transition-all"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Add First Salesperson</span>
+                  </button>
+                </div>
+              ) : (
+                salespeople.map((sp) => {
+                  const assignedRoutes = routes.filter((r) => sp.assignedRouteIds?.includes(r.id));
 
                 return (
                   <div
@@ -1212,7 +1269,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     </div>
                   </div>
                 );
-              })}
+              }))}
             </div>
           </div>
         )}

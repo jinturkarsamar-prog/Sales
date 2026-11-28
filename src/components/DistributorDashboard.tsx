@@ -558,45 +558,55 @@ export default function DistributorDashboard({ distributor, onLogout }: Distribu
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {regionalSalesmen.map((sp) => (
-                <div
-                  key={sp.id}
-                  className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-slate-900 text-white font-bold flex items-center justify-center text-base">
-                      {sp.name.charAt(0)}
+              {regionalSalesmen.length === 0 ? (
+                <div className="col-span-full py-12 px-4 text-center bg-white rounded-2xl border border-dashed border-slate-200 text-slate-400 text-xs font-medium space-y-2">
+                  <Users className="w-8 h-8 text-slate-300 mx-auto" />
+                  <div className="font-bold text-slate-700 text-sm">No Sales Representatives Assigned Yet</div>
+                  <p className="text-slate-400 max-w-sm mx-auto">
+                    No sales representatives are currently assigned to {distributor.hq} territory. Contact Samar Admin to assign sales representatives.
+                  </p>
+                </div>
+              ) : (
+                regionalSalesmen.map((sp) => (
+                  <div
+                    key={sp.id}
+                    className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-slate-900 text-white font-bold flex items-center justify-center text-base">
+                        {sp.name.charAt(0)}
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-slate-900 text-sm">{sp.name}</h4>
+                        <div className="text-xs text-slate-400">HQ: {sp.hq} Territory</div>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-sm">{sp.name}</h4>
-                      <div className="text-xs text-slate-400">HQ: {sp.hq} Territory</div>
-                    </div>
-                  </div>
 
-                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1.5">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Phone:</span>
-                      <a href={`tel:${sp.phone}`} className="font-bold text-indigo-700 hover:underline">
-                        📞 {sp.phone || 'No phone'}
+                    <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1.5">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Phone:</span>
+                        <a href={`tel:${sp.phone}`} className="font-bold text-indigo-700 hover:underline">
+                          📞 {sp.phone || 'No phone'}
+                        </a>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Assigned Territory:</span>
+                        <span className="font-semibold text-slate-800">{sp.hq} City</span>
+                      </div>
+                    </div>
+
+                    <div className="pt-1">
+                      <a
+                        href={`tel:${sp.phone}`}
+                        className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
+                      >
+                        <Phone className="w-3.5 h-3.5 text-slate-600" />
+                        <span>Call Salesperson</span>
                       </a>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Assigned Territory:</span>
-                      <span className="font-semibold text-slate-800">{sp.hq} City</span>
-                    </div>
                   </div>
-
-                  <div className="pt-1">
-                    <a
-                      href={`tel:${sp.phone}`}
-                      className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
-                    >
-                      <Phone className="w-3.5 h-3.5 text-slate-600" />
-                      <span>Call Salesperson</span>
-                    </a>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         )}
