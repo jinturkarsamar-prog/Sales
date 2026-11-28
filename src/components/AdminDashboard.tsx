@@ -1414,8 +1414,26 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 <tbody className="divide-y divide-slate-100">
                   {distributors.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-400">
-                        No distributors added yet. Click "+ Add Distributor" to register regional distributors.
+                      <td colSpan={7} className="py-12 text-center">
+                        <div className="space-y-2 max-w-sm mx-auto">
+                          <Building2 className="w-8 h-8 text-slate-300 mx-auto" />
+                          <div className="font-bold text-slate-700 text-sm">No Regional Distributors Added Yet</div>
+                          <p className="text-xs text-slate-400">
+                            Register distributors for Mumbai, Pune, Nagpur, or Nashik so they can log in to view local orders and manage delivery dispatch.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingDistributor(null);
+                              setDistForm({ name: '', contactPerson: '', phone: '', pin: '', hq: 'Mumbai', address: '' });
+                              setShowAddDistributorModal(true);
+                            }}
+                            className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all shadow-sm"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add First Distributor</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ) : (

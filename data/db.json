@@ -173,47 +173,6 @@
       "isAutoMapped": true
     }
   ],
-  "distributors": [
-    {
-      "id": "dist_1",
-      "name": "National Paper & Stationery Traders",
-      "contactPerson": "Vikas Mehta",
-      "phone": "9820123456",
-      "pin": "555555",
-      "hq": "Mumbai",
-      "address": "Kalbadevi Wholesale Paper Market, Mumbai",
-      "status": "active"
-    },
-    {
-      "id": "dist_2",
-      "name": "Maharashtra Book Depot & Distributors",
-      "contactPerson": "Sanjay Deshpande",
-      "phone": "9821234567",
-      "pin": "666666",
-      "hq": "Pune",
-      "address": "Appa Balwant Chowk, Pune",
-      "status": "active"
-    },
-    {
-      "id": "dist_3",
-      "name": "Vidarbha Stationery & Distribution Hub",
-      "contactPerson": "Anand Agrawal",
-      "phone": "9822345678",
-      "pin": "777777",
-      "hq": "Nagpur",
-      "address": "Itwari Wholesale Market, Nagpur",
-      "status": "active"
-    },
-    {
-      "id": "dist_4",
-      "name": "Godavari Paper Traders",
-      "contactPerson": "Pravin Joshi",
-      "phone": "9823456789",
-      "pin": "888888",
-      "hq": "Nashik",
-      "address": "Old CBS Road, Nashik",
-      "status": "active"
-    }
-  ],
+  "distributors": [],
   "blockedIps": []
 }

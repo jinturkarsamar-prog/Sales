@@ -108,48 +108,7 @@ export const DEFAULT_INDIAN_HOLIDAYS: HolidayItem[] = [
   { id: 'hol_15', date: '2026-12-25', name: 'Christmas Day', type: 'national', isAutoMapped: true },
 ];
 
-export const DEFAULT_DISTRIBUTORS: Distributor[] = [
-  {
-    id: 'dist_1',
-    name: 'National Paper & Stationery Traders',
-    contactPerson: 'Vikas Mehta',
-    phone: '9820123456',
-    pin: '555555',
-    hq: 'Mumbai',
-    address: 'Kalbadevi Wholesale Paper Market, Mumbai',
-    status: 'active',
-  },
-  {
-    id: 'dist_2',
-    name: 'Maharashtra Book Depot & Distributors',
-    contactPerson: 'Sanjay Deshpande',
-    phone: '9821234567',
-    pin: '666666',
-    hq: 'Pune',
-    address: 'Appa Balwant Chowk, Pune',
-    status: 'active',
-  },
-  {
-    id: 'dist_3',
-    name: 'Vidarbha Stationery & Distribution Hub',
-    contactPerson: 'Anand Agrawal',
-    phone: '9822345678',
-    pin: '777777',
-    hq: 'Nagpur',
-    address: 'Itwari Wholesale Market, Nagpur',
-    status: 'active',
-  },
-  {
-    id: 'dist_4',
-    name: 'Godavari Paper Traders',
-    contactPerson: 'Pravin Joshi',
-    phone: '9823456789',
-    pin: '888888',
-    hq: 'Nashik',
-    address: 'Old CBS Road, Nashik',
-    status: 'active',
-  },
-];
+export const DEFAULT_DISTRIBUTORS: Distributor[] = [];
 
 const INITIAL_DATA: DatabaseSchema = {
   settings: {
@@ -194,13 +153,13 @@ export function getDb(): DatabaseSchema {
     let modified = false;
 
     // 1. Ensure distributors collection exists
-    if (!parsed.distributors || parsed.distributors.length === 0) {
-      parsed.distributors = DEFAULT_DISTRIBUTORS;
+    if (!parsed.distributors) {
+      parsed.distributors = [];
       modified = true;
     }
 
     // 2. Ensure holidays collection exists
-    if (!parsed.holidays || parsed.holidays.length === 0) {
+    if (!parsed.holidays) {
       parsed.holidays = DEFAULT_INDIAN_HOLIDAYS;
       modified = true;
     }
