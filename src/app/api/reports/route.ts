@@ -79,6 +79,10 @@ export async function POST(request: Request) {
       return forbiddenResponse('You are not authorized to submit reports for another salesperson.');
     }
 
+    if (session.role === 'distributor') {
+      return forbiddenResponse('Distributors cannot submit or modify field reports.');
+    }
+
     const db = getDb();
     const salesperson = db.salespeople.find((s) => s.id === salespersonId);
     if (!salesperson) {
@@ -88,17 +92,24 @@ export async function POST(request: Request) {
     const isWorking = attendance === 'present';
     const isHoliday = attendance === 'holiday';
 
-    // Determine DA (0 on leave and holiday, full on working)
-    const da = isWorking ? salesperson.dailyAllowance : 0;
+    // Determine DA (0 on leave and holiday, full on working; admin may override)
+    let da = isWorking ? salesperson.dailyAllowance : 0;
+    if (session.role === 'admin' && body.dailyAllowance !== undefined && body.dailyAllowance !== null) {
+      da = isWorking ? Math.max(0, Number(body.dailyAllowance) || 0) : 0;
+    }
 
-    // Determine TA
+    // Determine TA (admin may override; otherwise route fixedTA applies)
     let ta = 0;
     if (isWorking) {
-      ta = Number(travelAllowance) || 0;
-      if (routeId) {
-        const matchedRoute = db.routes.find((r) => r.id === routeId);
-        if (matchedRoute) {
-          ta = matchedRoute.fixedTA;
+      if (session.role === 'admin' && travelAllowance !== undefined && travelAllowance !== null) {
+        ta = Math.max(0, Number(travelAllowance) || 0);
+      } else {
+        ta = Number(travelAllowance) || 0;
+        if (routeId) {
+          const matchedRoute = db.routes.find((r) => r.id === routeId);
+          if (matchedRoute) {
+            ta = matchedRoute.fixedTA;
+          }
         }
       }
     }

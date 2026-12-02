@@ -6,50 +6,45 @@
     "workingDaysPerMonth": 26,
     "currency": "₹"
   },
-  "salespeople": [],
+  "salespeople": [
+    {
+      "id": "sp_1796007416286",
+      "name": "Akash Pawar",
+      "phone": "7083501032",
+      "pin": "111111",
+      "hq": "Chikhli",
+      "baseSalary": 14500,
+      "dailyAllowance": 300,
+      "status": "active",
+      "joinedDate": "2026-11-30",
+      "assignedRouteIds": []
+    },
+    {
+      "id": "sp_1796007519048",
+      "name": "Nitin Kakde",
+      "phone": "9665007084",
+      "pin": "222222",
+      "hq": "Aurangabad",
+      "baseSalary": 18850,
+      "dailyAllowance": 300,
+      "status": "active",
+      "joinedDate": "2026-11-30",
+      "assignedRouteIds": []
+    },
+    {
+      "id": "sp_1796007694447",
+      "name": "Balu",
+      "phone": "8830198819",
+      "pin": "333333",
+      "hq": "Nanded, Parbhani",
+      "baseSalary": 15000,
+      "dailyAllowance": 300,
+      "status": "active",
+      "joinedDate": "2026-11-30",
+      "assignedRouteIds": []
+    }
+  ],
   "routes": [
-    {
-      "id": "rt_1",
-      "name": "Andheri → Goregaon → Malad",
-      "hq": "Mumbai",
-      "town": "Goregaon",
-      "fixedTA": 350
-    },
-    {
-      "id": "rt_2",
-      "name": "Dadar → Kurla → Ghatkopar",
-      "hq": "Mumbai",
-      "town": "Kurla",
-      "fixedTA": 280
-    },
-    {
-      "id": "rt_3",
-      "name": "Kothrud → Deccan → FC Road",
-      "hq": "Pune",
-      "town": "Kothrud",
-      "fixedTA": 250
-    },
-    {
-      "id": "rt_4",
-      "name": "Hadapsar → Magarpatta → Wagholi",
-      "hq": "Pune",
-      "town": "Hadapsar",
-      "fixedTA": 320
-    },
-    {
-      "id": "rt_5",
-      "name": "Panchavati → Old CBS → College Road",
-      "hq": "Nashik",
-      "town": "College Road",
-      "fixedTA": 240
-    },
-    {
-      "id": "rt_6",
-      "name": "Ambad MIDC → Satpur",
-      "hq": "Nashik",
-      "town": "Satpur",
-      "fixedTA": 300
-    },
     {
       "id": "rt_7",
       "name": "Sitabuldi → Dharampeth → Sadar",
@@ -65,7 +60,44 @@
       "fixedTA": 290
     }
   ],
-  "reports": [],
+  "reports": [
+    {
+      "id": "rep_1796007863648",
+      "salespersonId": "sp_1796007416286",
+      "salespersonName": "Akash Pawar",
+      "date": "2026-11-26",
+      "attendance": "present",
+      "hq": "Chikhli",
+      "routeName": "Mlkapur",
+      "town": "Mlkapur",
+      "totalCalls": 18,
+      "productiveCalls": 2,
+      "orderValue": 10270,
+      "travelAllowance": 0,
+      "dailyAllowance": 300,
+      "notes": "",
+      "submittedAt": "2026-11-30T03:04:23.647Z",
+      "updatedAt": "2026-11-30T03:14:38.830Z"
+    },
+    {
+      "id": "rep_1796008714557",
+      "salespersonId": "sp_1796007416286",
+      "salespersonName": "Akash Pawar",
+      "date": "2026-11-27",
+      "attendance": "present",
+      "hq": "Chikhli",
+      "routeName": "Chikhali",
+      "town": "—",
+      "totalCalls": 21,
+      "productiveCalls": 2,
+      "orderValue": 13820,
+      "travelAllowance": 0,
+      "dailyAllowance": 300,
+      "notes": "",
+      "submittedAt": "2026-11-30T03:18:34.557Z",
+      "updatedAt": "2026-11-30T03:18:34.557Z"
+    }
+  ],
   "holidays": [
     {
       "id": "hol_1",

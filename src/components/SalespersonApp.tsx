@@ -617,7 +617,7 @@ export default function SalespersonApp({ user, onLogout }: SalespersonAppProps) 
                       </span>
                       <input
                         type="number"
-                        step="500"
+                        step="any"
                         min="0"
                         value={orderValue || ''}
                         onChange={(e) => setOrderValue(Number(e.target.value))}

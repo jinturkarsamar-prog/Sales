@@ -114,6 +114,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const todayStr = new Date().toISOString().split('T')[0];
   const firstDayOfMonth = new Date().toISOString().slice(0, 7) + '-01';
+  const [overviewDate, setOverviewDate] = useState(todayStr);
   const [fromDate, setFromDate] = useState(firstDayOfMonth);
   const [toDate, setToDate] = useState(todayStr);
 
@@ -122,6 +123,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [distributors, setDistributors] = useState<DistributorItem[]>([]);
   const [holidays, setHolidays] = useState<HolidayItem[]>([]);
   const [todayReports, setTodayReports] = useState<DailyReport[]>([]);
+  const [periodReports, setPeriodReports] = useState<DailyReport[]>([]);
+  const [reportFilterSpId, setReportFilterSpId] = useState<string>('all');
   const [salaryData, setSalaryData] = useState<any[]>([]);
   const [blockedIps, setBlockedIps] = useState<BlockedIpItem[]>([]);
   const [manualIpInput, setManualIpInput] = useState('');
@@ -136,6 +139,26 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [editingDistributor, setEditingDistributor] = useState<DistributorItem | null>(null);
   const [showAddHolidayModal, setShowAddHolidayModal] = useState(false);
   const [selectedSlip, setSelectedSlip] = useState<any | null>(null);
+  const [editingReport, setEditingReport] = useState<{
+    salespersonId: string;
+    salespersonName: string;
+    date: string;
+    hq: string;
+    isNew: boolean;
+  } | null>(null);
+  const [savingReport, setSavingReport] = useState(false);
+  const [reportForm, setReportForm] = useState({
+    attendance: 'present' as 'present' | 'leave' | 'holiday',
+    routeId: '',
+    routeName: '',
+    town: '',
+    totalCalls: 0,
+    productiveCalls: 0,
+    orderValue: 0,
+    travelAllowance: 0,
+    dailyAllowance: 0,
+    notes: '',
+  });
 
   // Salesperson form state with route assignment
   const [spForm, setSpForm] = useState({
@@ -183,10 +206,24 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }, []);
 
   useEffect(() => {
+    fetchOverviewReports(overviewDate);
+  }, [overviewDate]);
+
+  useEffect(() => {
     if (activeTab === 'salary' || activeTab === 'performance') {
       fetchSalaryAndPerformance();
     }
   }, [activeTab, fromDate, toDate]);
+
+  const fetchOverviewReports = async (dateToFetch: string) => {
+    try {
+      const res = await authFetch(`/api/reports?date=${dateToFetch}`);
+      const data = await res.json();
+      if (data.success) setTodayReports(data.reports);
+    } catch (err) {
+      console.error('Error fetching overview reports', err);
+    }
+  };
 
   const fetchInitialData = async () => {
     setLoading(true);
@@ -196,7 +233,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
         authFetch('/api/routes'),
         authFetch('/api/holidays'),
         authFetch('/api/distributors'),
-        authFetch(`/api/reports?date=${todayStr}`),
+        authFetch(`/api/reports?date=${overviewDate}`),
         authFetch('/api/settings'),
         authFetch('/api/security/blocked-ips'),
       ]);
@@ -231,15 +268,114 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const fetchSalaryAndPerformance = async () => {
     setLoading(true);
     try {
-      const res = await authFetch(`/api/salary?fromDate=${fromDate}&toDate=${toDate}`);
-      const data = await res.json();
-      if (data.success) {
-        setSalaryData(data.results || []);
+      const [salRes, repRes] = await Promise.all([
+        authFetch(`/api/salary?fromDate=${fromDate}&toDate=${toDate}`),
+        authFetch(`/api/reports?fromDate=${fromDate}&toDate=${toDate}`),
+      ]);
+      const [salData, repData] = await Promise.all([salRes.json(), repRes.json()]);
+      if (salData.success) {
+        setSalaryData(salData.results || []);
+      }
+      if (repData.success) {
+        setPeriodReports(repData.reports || []);
       }
     } catch (err) {
       console.error('Error fetching salary/performance data', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const openEditReportModal = (
+    sp: { id: string; name: string; hq: string; dailyAllowance?: number },
+    date: string,
+    existing?: DailyReport
+  ) => {
+    setEditingReport({
+      salespersonId: sp.id,
+      salespersonName: sp.name,
+      date,
+      hq: existing?.hq || sp.hq,
+      isNew: !existing,
+    });
+
+    if (existing) {
+      setReportForm({
+        attendance: existing.attendance,
+        routeId: existing.routeId || (existing.attendance === 'present' ? 'custom' : ''),
+        routeName: existing.routeName || '',
+        town: existing.town === '—' ? '' : existing.town || '',
+        totalCalls: existing.totalCalls || 0,
+        productiveCalls: existing.productiveCalls || 0,
+        orderValue: existing.orderValue || 0,
+        travelAllowance: existing.travelAllowance || 0,
+        dailyAllowance: existing.dailyAllowance ?? (sp.dailyAllowance || 0),
+        notes: existing.notes || '',
+      });
+    } else {
+      const defaultRoute = routes.find((r) => r.hq.toLowerCase() === sp.hq.toLowerCase());
+      setReportForm({
+        attendance: 'present',
+        routeId: defaultRoute?.id || 'custom',
+        routeName: defaultRoute?.name || '',
+        town: defaultRoute?.town || '',
+        totalCalls: 0,
+        productiveCalls: 0,
+        orderValue: 0,
+        travelAllowance: defaultRoute?.fixedTA || 0,
+        dailyAllowance: sp.dailyAllowance || 0,
+        notes: '',
+      });
+    }
+  };
+
+  const handleSaveReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingReport) return;
+    setSavingReport(true);
+    try {
+      const isWorking = reportForm.attendance === 'present';
+      const selectedRoute = routes.find((r) => r.id === reportForm.routeId);
+      const finalRouteName =
+        isWorking
+          ? selectedRoute?.name || reportForm.routeName || 'Assigned Route'
+          : reportForm.attendance === 'holiday'
+          ? 'Holiday'
+          : 'Leave';
+
+      const res = await authFetch('/api/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          salespersonId: editingReport.salespersonId,
+          date: editingReport.date,
+          attendance: reportForm.attendance,
+          hq: editingReport.hq,
+          routeId: isWorking && reportForm.routeId !== 'custom' ? reportForm.routeId : undefined,
+          routeName: finalRouteName,
+          town: isWorking ? reportForm.town : '—',
+          totalCalls: isWorking ? Number(reportForm.totalCalls) || 0 : 0,
+          productiveCalls: isWorking ? Math.min(Number(reportForm.productiveCalls) || 0, Number(reportForm.totalCalls) || 0) : 0,
+          orderValue: isWorking ? Number(reportForm.orderValue) || 0 : 0,
+          travelAllowance: isWorking ? Number(reportForm.travelAllowance) || 0 : 0,
+          dailyAllowance: isWorking ? Number(reportForm.dailyAllowance) || 0 : 0,
+          notes: reportForm.notes,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEditingReport(null);
+        await fetchOverviewReports(overviewDate);
+        if (activeTab === 'salary' || activeTab === 'performance') {
+          await fetchSalaryAndPerformance();
+        }
+      } else {
+        alert(data.message || 'Failed to update entry');
+      }
+    } catch (err) {
+      alert('Network error while saving entry');
+    } finally {
+      setSavingReport(false);
     }
   };
 
@@ -759,10 +895,27 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
             {/* Salesmen Status Grid */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-sm font-bold text-slate-800">
-                  Sales Representatives • Today's Status
+                  Sales Representatives • {overviewDate === todayStr ? "Today's Status" : `Entries for ${overviewDate}`}
                 </h3>
+                <div className="flex items-center gap-2 text-xs">
+                  <input
+                    type="date"
+                    value={overviewDate}
+                    onChange={(e) => setOverviewDate(e.target.value)}
+                    className="bg-white border border-slate-200 px-3 py-1.5 rounded-xl font-semibold text-slate-800"
+                  />
+                  {overviewDate !== todayStr && (
+                    <button
+                      type="button"
+                      onClick={() => setOverviewDate(todayStr)}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl font-semibold text-slate-700"
+                    >
+                      Today
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -790,7 +943,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       key={sp.id}
                       className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
                     >
-                      <div className="flex items-start justify-between">
+                      <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="font-bold text-slate-900 text-sm">{sp.name}</div>
                           <span className="text-[10px] font-semibold text-slate-500">
@@ -798,23 +951,33 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                           </span>
                         </div>
 
-                        {rep ? (
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-1 rounded-md ${
-                              rep.attendance === 'present'
-                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                : rep.attendance === 'holiday'
-                                ? 'bg-sky-50 text-sky-800 border border-sky-200'
-                                : 'bg-rose-50 text-rose-800 border border-rose-200'
-                            }`}
+                        <div className="flex items-center gap-1.5">
+                          {rep ? (
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-1 rounded-md ${
+                                rep.attendance === 'present'
+                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                  : rep.attendance === 'holiday'
+                                  ? 'bg-sky-50 text-sky-800 border border-sky-200'
+                                  : 'bg-rose-50 text-rose-800 border border-rose-200'
+                              }`}
+                            >
+                              {rep.attendance === 'present' ? '🟢 Present' : rep.attendance === 'holiday' ? '🏖️ Holiday' : '🔴 On Leave'}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
+                              ⏳ Not reported
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => openEditReportModal(sp, overviewDate, rep)}
+                            title={rep ? 'Edit Entry' : 'Log Entry'}
+                            className="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors"
                           >
-                            {rep.attendance === 'present' ? '🟢 Present' : rep.attendance === 'holiday' ? '🏖️ Holiday' : '🔴 On Leave'}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
-                            ⏳ Not reported
-                          </span>
-                        )}
+                            {rep ? <Edit2 className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
                       </div>
 
                       {rep ? (
@@ -992,6 +1155,134 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         </td>
                       </tr>
                     )))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Field Entries Log (Editable by Admin) */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Field Entries Log ({fromDate} to {toDate})
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Review and edit any daily entry submitted by your sales team
+                  </p>
+                </div>
+
+                <select
+                  value={reportFilterSpId}
+                  onChange={(e) => setReportFilterSpId(e.target.value)}
+                  className="bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 outline-none"
+                >
+                  <option value="all">All Salespeople</option>
+                  {salespeople.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.name} ({sp.hq})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-bold border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Date</th>
+                      <th className="py-3 px-4">Salesperson</th>
+                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4">Route & Town</th>
+                      <th className="py-3 px-4">Calls / Orders</th>
+                      <th className="py-3 px-4">Order Value</th>
+                      <th className="py-3 px-4">TA / DA</th>
+                      <th className="py-3 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(() => {
+                      const filteredReports =
+                        reportFilterSpId === 'all'
+                          ? periodReports
+                          : periodReports.filter((r) => r.salespersonId === reportFilterSpId);
+
+                      if (filteredReports.length === 0) {
+                        return (
+                          <tr>
+                            <td colSpan={8} className="py-8 text-center text-slate-400 font-medium">
+                              No field entries found for this period.
+                            </td>
+                          </tr>
+                        );
+                      }
+
+                      return filteredReports.map((rep) => {
+                        const sp = salespeople.find((s) => s.id === rep.salespersonId) || {
+                          id: rep.salespersonId,
+                          name: rep.salespersonName,
+                          hq: rep.hq,
+                          dailyAllowance: rep.dailyAllowance,
+                        };
+                        return (
+                          <tr key={rep.id} className="hover:bg-slate-50/80">
+                            <td className="py-3 px-4 font-semibold text-slate-700 tabular-nums whitespace-nowrap">
+                              {rep.date}
+                            </td>
+                            <td className="py-3 px-4 font-bold text-slate-900">
+                              {rep.salespersonName}
+                              <span className="block text-[10px] font-normal text-slate-400">{rep.hq}</span>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                                  rep.attendance === 'present'
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                    : rep.attendance === 'holiday'
+                                    ? 'bg-sky-50 text-sky-800 border border-sky-200'
+                                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                }`}
+                              >
+                                {rep.attendance === 'present'
+                                  ? 'Present'
+                                  : rep.attendance === 'holiday'
+                                  ? 'Holiday'
+                                  : 'Leave'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-slate-600">
+                              <div className="font-semibold text-slate-800">{rep.routeName}</div>
+                              {rep.town && rep.town !== '—' && (
+                                <div className="text-[10px] text-slate-400">{rep.town}</div>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 tabular-nums font-semibold text-slate-700">
+                              {rep.attendance === 'present'
+                                ? `${rep.totalCalls} / ${rep.productiveCalls}`
+                                : '—'}
+                            </td>
+                            <td className="py-3 px-4 font-bold text-slate-900 tabular-nums">
+                              {rep.attendance === 'present'
+                                ? `₹${(rep.orderValue || 0).toLocaleString('en-IN')}`
+                                : '—'}
+                            </td>
+                            <td className="py-3 px-4 text-slate-600 tabular-nums">
+                              ₹{rep.travelAllowance} / ₹{rep.dailyAllowance}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <button
+                                type="button"
+                                onClick={() => openEditReportModal(sp, rep.date, rep)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-[11px] transition-colors"
+                              >
+                                <Edit2 className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      });
+                    })()}
                   </tbody>
                 </table>
               </div>
@@ -2315,6 +2606,211 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 <span>Print / Save as PDF</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Field Entry Modal */}
+      {editingReport && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  {editingReport.isNew ? 'Log Field Entry' : 'Edit Field Entry'}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {editingReport.salespersonName} ({editingReport.hq}) • {editingReport.date}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingReport(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveReport} className="space-y-4 text-xs">
+              <div>
+                <label className="font-bold text-slate-700 block mb-1.5">Attendance</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['present', 'leave', 'holiday'] as const).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setReportForm({ ...reportForm, attendance: status })}
+                      className={`py-2 px-3 rounded-xl font-bold border transition-all capitalize ${
+                        reportForm.attendance === status
+                          ? status === 'present'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : status === 'holiday'
+                            ? 'bg-sky-600 text-white border-sky-600'
+                            : 'bg-rose-600 text-white border-rose-600'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {status === 'present' ? '🟢 Present' : status === 'holiday' ? '🏖️ Holiday' : '🔴 Leave'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {reportForm.attendance === 'present' && (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Route</label>
+                      <select
+                        value={reportForm.routeId}
+                        onChange={(e) => {
+                          const newRouteId = e.target.value;
+                          const matched = routes.find((r) => r.id === newRouteId);
+                          if (matched) {
+                            setReportForm({
+                              ...reportForm,
+                              routeId: newRouteId,
+                              routeName: matched.name,
+                              town: matched.town,
+                              travelAllowance: matched.fixedTA,
+                            });
+                          } else {
+                            setReportForm({
+                              ...reportForm,
+                              routeId: 'custom',
+                            });
+                          }
+                        }}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
+                      >
+                        {routes.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name} (₹{r.fixedTA})
+                          </option>
+                        ))}
+                        <option value="custom">Custom / Other Route</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Town / Area</label>
+                      <input
+                        type="text"
+                        value={reportForm.town}
+                        onChange={(e) => setReportForm({ ...reportForm, town: e.target.value })}
+                        placeholder="e.g. Goregaon"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {reportForm.routeId === 'custom' && (
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Custom Route Name</label>
+                      <input
+                        type="text"
+                        value={reportForm.routeName}
+                        onChange={(e) => setReportForm({ ...reportForm, routeName: e.target.value })}
+                        placeholder="Enter route name"
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none"
+                      />
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Total Calls</label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={reportForm.totalCalls}
+                        onChange={(e) => setReportForm({ ...reportForm, totalCalls: Number(e.target.value) })}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Productive Calls</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max={reportForm.totalCalls}
+                        value={reportForm.productiveCalls}
+                        onChange={(e) => setReportForm({ ...reportForm, productiveCalls: Number(e.target.value) })}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none tabular-nums"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">
+                      Total Order Value Booked (₹)
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={reportForm.orderValue}
+                      onChange={(e) => setReportForm({ ...reportForm, orderValue: Number(e.target.value) })}
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-sm text-slate-900 outline-none tabular-nums"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Travel Allowance (TA ₹)</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={reportForm.travelAllowance}
+                        onChange={(e) => setReportForm({ ...reportForm, travelAllowance: Number(e.target.value) })}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">Daily Allowance (DA ₹)</label>
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={reportForm.dailyAllowance}
+                        onChange={(e) => setReportForm({ ...reportForm, dailyAllowance: Number(e.target.value) })}
+                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none tabular-nums"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Notes</label>
+                <input
+                  type="text"
+                  value={reportForm.notes}
+                  onChange={(e) => setReportForm({ ...reportForm, notes: e.target.value })}
+                  placeholder="Optional remarks..."
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                />
+              </div>
+
+              <div className="pt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingReport(null)}
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingReport}
+                  className="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl font-bold"
+                >
+                  {savingReport ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
